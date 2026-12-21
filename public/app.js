@@ -24,7 +24,7 @@ function h(tag, attrs = {}, ...children) {
 
 const ICONS = {
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-  text: '<path d="M4 5h16v11H9l-5 4z"/>',
+  text: '<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.6A8 8 0 1 1 21 12z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
@@ -32,6 +32,7 @@ const ICONS = {
   flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
   heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>',
 };
 
 function icon(name, { size = 18, fill = false, stroke = 1.6, color = 'currentColor' } = {}) {
@@ -77,7 +78,6 @@ function toast(msg) {
 }
 
 const METHOD_LABEL = { text: 'Text', call: 'Phone call', person: 'In person', email: 'Email', other: 'Note' };
-const STATUS_COLOR = { Engaged: 'var(--engaged)', Steady: 'var(--steady)', 'Needs Care': 'var(--accent)' };
 const STEPS = [
   ['faith', 'Faith in Jesus', 'Talk with NAME about faith in Jesus'],
   ['baptised', 'Baptised', 'Invite NAME to the next baptism Sunday'],
@@ -114,18 +114,19 @@ function telHref(p) {
 
 // ---------- shared pieces ----------
 
+const STATUS_CLASS = { Engaged: 'engaged', Steady: 'steady', 'Needs Care': 'needs', Urgent: 'urgent' };
 function statusChip(p) {
-  if (p.status === 'Urgent') return h('span', { class: 'chip urgent' }, 'Urgent');
-  if (p.status) return h('span', { class: 'chip' }, h('i', { style: { background: STATUS_COLOR[p.status] || 'var(--muted)' }, 'aria-hidden': 'true' }), p.status === 'Needs Care' ? 'Needs care' : p.status);
-  if (p.isNew) return h('span', { class: 'chip flat' }, 'New');
+  if (p.status === 'Urgent') return h('span', { class: 'chip urgent' }, icon('alert', { size: 13, stroke: 2.4 }), 'Urgent');
+  if (p.status) return h('span', { class: 'chip ' + (STATUS_CLASS[p.status] || '') }, p.status === 'Needs Care' ? 'Needs care' : p.status);
+  if (p.isNew) return h('span', { class: 'chip' }, 'New');
   return null;
 }
 
 function stepDots(p) {
   const done = STEPS.filter(([k]) => p.steps?.[k]).length;
-  return h('div', { class: 'dots', 'aria-label': `${done} of 4 next steps` },
-    STEPS.map(([k]) => h('span', { class: 'dot' + (p.steps?.[k] ? ' on' : '') })),
-    h('span', { class: 'small muted', style: { marginLeft: '4px' } }, `${done}/4 next steps`));
+  return h('span', { class: 'row', style: { gap: '8px' }, role: 'img', 'aria-label': `${done} of 4 next steps` },
+    h('span', { class: 'dots', 'aria-hidden': 'true' }, STEPS.map(([k]) => h('span', { class: 'dot' + (p.steps?.[k] ? ' on' : '') }))),
+    h('span', { 'aria-hidden': 'true' }, `${done}/4`));
 }
 
 function ring(reached, due, { large = false } = {}) {
@@ -141,19 +142,23 @@ function ring(reached, due, { large = false } = {}) {
   svg.setAttribute('aria-hidden', 'true');
   const arc = document.createElementNS(ns, 'circle');
   for (const [k, v] of Object.entries({ cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#1a66a8', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${c * pct} ${c}` })) arc.setAttribute(k, v);
+  const track = document.createElementNS(ns, 'circle');
+  for (const [k, v] of Object.entries({ cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#dde5ed', 'stroke-width': 6 })) track.setAttribute(k, v);
+  arc.setAttribute('stroke-width', 6);
+  svg.append(track);
   if (pct > 0) svg.append(arc);
   wrap.append(svg, h('div', { class: 'inner' }, `${reached}/${due}`));
   return wrap;
 }
 
-function contactLinks(p, { compact = true } = {}) {
+function contactLinks(p, { email = false } = {}) {
   const out = [];
   const remember = (method) => () => sessionStorage.setItem('pending', JSON.stringify({ id: p.id, name: p.firstName, method, at: Date.now() }));
   if (p.phone) {
-    out.push(h('a', { class: 'btn' + (compact ? ' icon' : ''), href: `tel:${telHref(p)}`, 'aria-label': `Call ${p.firstName}`, onclick: remember('call') }, icon('phone'), compact ? null : 'Call'));
-    out.push(h('a', { class: 'btn' + (compact ? ' icon' : ''), href: `sms:${telHref(p)}`, 'aria-label': `Text ${p.firstName}`, onclick: remember('text') }, icon('text'), compact ? null : 'Text'));
+    out.push(h('a', { class: 'btn primary', href: `tel:${telHref(p)}`, 'aria-label': `Call ${p.firstName}`, onclick: remember('call') }, icon('phone', { stroke: 1.9 }), 'Call'));
+    out.push(h('a', { class: 'btn', href: `sms:${telHref(p)}`, 'aria-label': `Text ${p.firstName}`, onclick: remember('text') }, icon('text', { stroke: 1.9 }), 'Text'));
   }
-  if (p.email && !compact) out.push(h('a', { class: 'btn', href: `mailto:${p.email}`, 'aria-label': `Email ${p.firstName}`, onclick: remember('email') }, icon('mail'), 'Email'));
+  if (p.email && email) out.push(h('a', { class: 'btn', href: `mailto:${p.email}`, 'aria-label': `Email ${p.firstName}`, onclick: remember('email') }, icon('mail', { stroke: 1.9 }), 'Email'));
   return out;
 }
 
@@ -222,18 +227,25 @@ function renderSignIn() {
       h('div', { class: 'small muted', style: { textAlign: 'center' } }, 'No Planning Center login? Ask Daniel.'))));
 }
 
+function sinceText(p) {
+  if (!p.lastContact) return 'Not contacted yet';
+  const d = p.daysSinceContact;
+  if (d === 0) return `${METHOD_LABEL[p.lastContact.method]} today`;
+  if (d === 1) return `${METHOD_LABEL[p.lastContact.method]} yesterday`;
+  if (d < 14) return `${d} days since last contact`;
+  return `${Math.floor(d / 7)} weeks since last contact`;
+}
+
 function personCard(p, { showLeader = false, quiet = false } = {}) {
-  const last = p.lastContact ? `Last: ${fmtDate(p.lastContact.date)} · ${METHOD_LABEL[p.lastContact.method]}` : 'New · not yet contacted';
+  const logBtn = h('a', { class: 'btn' + (p.phone || quiet ? '' : ' primary'), href: `#/log/${p.id}` }, 'Log contact');
   return h('li', { class: 'card' + (p.reached ? ' reached' : '') },
     h('div', { class: 'person-top' },
-      h('div', { style: { minWidth: 0 } },
-        h('a', { class: 'person-name', href: `#/p/${p.id}` }, p.name),
-        h('div', { class: 'small muted', style: { marginTop: '2px' } }, last, showLeader && p.leader ? ` · ${p.leader}` : ''),
-        stepDots(p)),
-      p.reached ? h('span', { class: 'chip done' }, icon('check', { size: 14, stroke: 2.4 }), 'Reached') : statusChip(p)),
-    p.reached ? null : h('div', { class: 'row actions' },
-      h('a', { class: 'btn' + (quiet ? ' log' : ' primary'), href: `#/log/${p.id}` }, 'Log contact'),
-      contactLinks(p)));
+      h('a', { class: 'person-name', href: `#/p/${p.id}` }, p.name),
+      p.reached ? h('span', { class: 'chip done' }, icon('check', { size: 13, stroke: 2.6 }), 'Reached') : statusChip(p)),
+    h('div', { class: 'meta' },
+      h('span', {}, sinceText(p), showLeader && p.leader ? ` · ${p.leader}` : ''),
+      stepDots(p)),
+    p.reached || quiet ? null : h('div', { class: 'row actions' }, contactLinks(p), logBtn));
 }
 
 async function renderWeek() {
@@ -251,11 +263,14 @@ async function renderWeek() {
     const sub = summary.due === 0 ? 'Nobody is due this week.' : summary.toGo === 0 ? 'Everyone reached this week. Thank you!' : `${summary.toGo} still to reach this week`;
     const main = layout('week', [
       h('div', { class: 'eyebrow' }, weekLabel()),
-      h('div', { class: 'page-head' }, h('h1', {}, 'Your ', h('em', {}, 'people')), ring(summary.reached, summary.due)),
-      h('div', { class: 'muted', style: { fontSize: '14px', marginTop: '4px' } }, sub),
+      h('div', { class: 'page-head' }, h('h1', {}, 'This week')),
+      summary.due ? h('div', { class: 'card progress', role: 'img', 'aria-label': `${summary.reached} of ${summary.due} reached` },
+        h('div', { class: 'top' }, h('span', {}, `${summary.reached} of ${summary.due} reached`), h('span', {}, summary.toGo ? `${summary.toGo} to go` : 'All done')),
+        h('div', { class: 'bar' }, h('div', { style: { width: `${Math.round((summary.reached / summary.due) * 100)}%` } })))
+        : h('div', { class: 'muted', style: { fontSize: '14px', marginTop: '6px' } }, sub),
       pendingBanner(),
       due.length ? h('ul', { class: 'list' }, due.map((p) => personCard(p))) : h('div', { class: 'empty' }, 'Nobody is due this week.'),
-      thanks.length ? h('div', { class: 'card row', style: { marginTop: '20px', justifyContent: 'space-between' } },
+      thanks.length ? h('div', { class: 'card row', style: { marginTop: '16px', justifyContent: 'space-between' } },
         h('span', { class: 'row small', style: { gap: '8px' } }, icon('heart', { size: 16, fill: true, color: '#1a66a8' }),
           `${state.me.adminName} thanked you for your ${thanksPhrase(thanks[0])} ${thanks[0].personName}`),
         thanks.length > 1 ? h('span', { class: 'small muted' }, `+${thanks.length - 1} more`) : null) : null,
@@ -287,12 +302,12 @@ async function renderPeople(all = false) {
     draw();
     layout('people', [
       h('div', { class: 'eyebrow' }, all ? 'Everyone in care' : 'In your care'),
-      h('div', { class: 'page-head' }, h('h1', {}, all ? 'All ' : 'Your ', h('em', {}, 'people')), h('span', { class: 'muted' }, String(people.length))),
+      h('div', { class: 'page-head' }, h('h1', {}, all ? 'Everyone' : 'Your people'), h('span', { class: 'muted' }, String(people.length))),
       state.me.isAdmin ? h('div', { class: 'row', style: { marginTop: '16px' } },
         h('a', { class: 'btn', href: '#/people', 'aria-pressed': String(!all) }, 'Mine'),
         h('a', { class: 'btn', href: '#/people/all', 'aria-pressed': String(all) }, 'Everyone')) : null,
       h('label', { class: 'field' }, h('span', { class: 'visually-hidden' }, 'Search'),
-        h('input', { type: 'search', placeholder: 'Search by name', class: 'well', style: { width: '100%', border: 0, fontSize: '15px' }, oninput: (e) => { query = e.target.value; draw(); } })),
+        h('input', { type: 'search', placeholder: 'Search by name', oninput: (e) => { query = e.target.value; draw(); } })),
       listEl,
     ]);
   } catch (e) { errorView('people', e); }
@@ -304,10 +319,10 @@ async function renderProfile(id) {
     const p = await api(`/person/${id}`);
     const done = STEPS.filter(([k]) => p.steps[k]).length;
     const next = STEPS.find(([k]) => !p.steps[k]);
-    const stepsEl = h('div', { class: 'steps' }, STEPS.map(([k, label]) => {
-      const inner = [h('span', { class: 'circle' }, p.steps[k] ? icon('check', { size: 22, stroke: 2.4, color: '#fff' }) : null), label];
-      if (!p.canEdit) return h('div', { class: 'step' + (p.steps[k] ? ' on' : ''), role: 'img', 'aria-label': `${label}: ${p.steps[k] ? 'yes' : 'not yet'}` }, inner);
-      return h('button', { class: 'step' + (p.steps[k] ? ' on' : ''), type: 'button', 'aria-pressed': String(p.steps[k]), onclick: async (e) => {
+    const stepsEl = h('div', { class: 'tiles' }, STEPS.map(([k, label]) => {
+      const inner = [h('span', { class: 'mark' }, p.steps[k] ? icon('check', { size: 16, stroke: 2.8, color: '#fff' }) : null), h('span', {}, label), h('span', { class: 'state' }, p.steps[k] ? 'Done' : 'Not yet')];
+      if (!p.canEdit) return h('div', { class: 'tile' + (p.steps[k] ? ' on' : ''), role: 'img', 'aria-label': `${label}: ${p.steps[k] ? 'done' : 'not yet'}` }, inner);
+      return h('button', { class: 'tile' + (p.steps[k] ? ' on' : ''), type: 'button', 'aria-pressed': String(p.steps[k]), 'aria-label': `${label}: ${p.steps[k] ? 'done' : 'not yet'}. Tap to change.`, onclick: async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
         try { await api(`/person/${id}/step`, { method: 'POST', body: { key: k, done: !p.steps[k] } }); renderProfile(id); } catch (err) { toast(err.message); btn.disabled = false; }
@@ -316,7 +331,7 @@ async function renderProfile(id) {
 
     const statusEl = p.canEdit
       ? h('div', {}, h('div', { class: 'field-label', style: { marginTop: '18px' } }, 'Care status'),
-          h('div', { class: 'status-picker' }, ['Engaged', 'Steady', 'Needs Care', 'Urgent'].map((s) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(p.status === s), onclick: async () => {
+          h('div', { class: 'status-picker' }, ['Engaged', 'Steady', 'Needs Care', 'Urgent'].map((s) => h('button', { class: 'btn s-' + STATUS_CLASS[s], type: 'button', 'aria-pressed': String(p.status === s), onclick: async () => {
             try { await api(`/person/${id}/status`, { method: 'POST', body: { status: p.status === s ? null : s } }); renderProfile(id); } catch (err) { toast(err.message); }
           } }, s === 'Needs Care' ? 'Needs care' : s))))
       : null;
@@ -330,29 +345,27 @@ async function renderProfile(id) {
 
     const history = p.contacts.length
       ? h('ul', { class: 'history' }, p.contacts.map((c) => h('li', {},
-          h('div', { class: 'date-tile' }, h('b', {}, fmtDate(c.date, { day: '2-digit' })), h('span', {}, fmtDate(c.date, { month: 'short' }))),
-          h('div', { style: { minWidth: 0 } },
-            h('div', { style: { fontWeight: 600, fontSize: '14px' } }, METHOD_LABEL[c.method], c.noAnswer ? ' · no answer' : '', h('span', { class: 'muted', style: { fontWeight: 400 } }, c.byName ? ` · ${c.byName}` : '')),
-            c.note ? h('p', { style: { margin: '4px 0 0', fontSize: '14px', lineHeight: '20px', whiteSpace: 'pre-wrap' } }, c.note) : null))))
+          h('div', { style: { fontWeight: 600, fontSize: '14px' } }, `${METHOD_LABEL[c.method]}${c.noAnswer ? ' (no answer)' : ''} · ${fmtDate(c.date)}`, h('span', { class: 'muted', style: { fontWeight: 400 } }, c.byName ? ` · ${c.byName}` : '')),
+          c.note ? h('p', { class: 'muted', style: { margin: '3px 0 0', fontSize: '14px', lineHeight: '20px', whiteSpace: 'pre-wrap' } }, c.note) : null)))
       : h('p', { class: 'muted small' }, 'No contact logged yet.');
 
     layout('people', [
-      h('a', { href: 'javascript:history.back()', class: 'btn icon', 'aria-label': 'Back' }, icon('back')),
+      h('a', { href: 'javascript:history.back()', class: 'btn icon plain', 'aria-label': 'Back' }, icon('back')),
       h('div', { class: 'row', style: { gap: '16px', marginTop: '18px' } },
         h('div', { class: 'avatar' }, p.avatar ? h('img', { src: p.avatar, alt: '' }) : initials(p.name)),
-        h('div', { style: { minWidth: 0 } }, h('h1', { style: { fontSize: '30px' } }, p.name),
+        h('div', { style: { minWidth: 0 } }, h('h1', { style: { fontSize: '28px' } }, p.name),
           h('div', { class: 'small muted', style: { marginTop: '4px' } }, `Leader: ${p.leaderName} · every ${state.config.contactDays / 7} weeks`),
           h('div', { style: { marginTop: '8px' } }, statusChip(p)))),
-      h('div', { class: 'row', style: { marginTop: '18px', flexWrap: 'wrap' } }, contactLinks(p, { compact: false })),
+      h('div', { class: 'row actions', style: { marginTop: '18px' } }, contactLinks(p, { email: true }), h('a', { class: 'btn', href: `#/log/${id}` }, 'Log')),
       h('div', { class: 'cols', style: { marginTop: '22px' } },
         h('div', {},
           h('section', { class: 'card' },
-            h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { fontSize: '20px' } }, 'Next steps'), h('span', { class: 'small muted' }, `${done} of 4 · set by ${state.me.adminName}`)),
+            h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', { class: 'card-label' }, `Next steps · ${done} of 4`), h('span', { class: 'small muted' }, p.canEdit ? 'Tap to change' : `Set by ${state.me.adminName}`)),
             stepsEl,
             h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, next ? `Next: ${next[2].replace('NAME', p.firstName)}.` : `All four steps are happening. Celebrate with ${p.firstName}!`)),
           h('section', { class: 'card', style: { marginTop: '18px' } }, statusEl, flagEl)),
         h('section', { class: 'card', style: { marginTop: '18px' } },
-          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { fontSize: '20px' } }, 'Care history'), h('a', { class: 'btn', href: `#/log/${id}` }, '+ Log')),
+          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', { class: 'card-label' }, 'Care history'), h('a', { class: 'btn', style: { height: '36px' }, href: `#/log/${id}` }, '+ Log')),
           history)),
     ], { wide: true });
   } catch (e) { errorView('people', e); }
@@ -393,8 +406,8 @@ async function renderLog(id, preset) {
         save.textContent = 'Save contact';
       }
     } },
-      h('div', { class: 'row', style: { gap: '14px' } }, h('a', { href: 'javascript:history.back()', class: 'btn icon', 'aria-label': 'Back' }, icon('back')), h('div', { class: 'eyebrow' }, 'Log a contact')),
-      h('h1', { style: { fontSize: '34px', marginTop: '18px' } }, p.firstName, ' ', h('em', {}, p.lastName)),
+      h('div', { class: 'row', style: { gap: '14px' } }, h('a', { href: 'javascript:history.back()', class: 'btn icon plain', 'aria-label': 'Back' }, icon('back')), h('div', { class: 'eyebrow' }, 'Log a contact')),
+      h('h1', { style: { fontSize: '30px', marginTop: '18px' } }, p.name),
       h('div', { class: 'field-label', style: { marginTop: '22px' } }, 'How did you connect?'),
       methods,
       h('div', { class: 'toggle-row' }, h('div', { style: { fontWeight: 600, fontSize: '14px' } }, 'Tried, but no answer'), noAnswerBtn),
@@ -466,18 +479,18 @@ async function renderOverview() {
     };
     layout('overview', [
       h('div', { class: 'eyebrow' }, `Pastor · ${weekLabel().toLowerCase()}`),
-      h('div', { class: 'page-head' }, h('h1', {}, 'How we’re ', h('em', {}, 'caring'))),
+      h('div', { class: 'page-head' }, h('h1', {}, 'How we’re caring')),
       h('div', { class: 'stats' },
         h('div', { class: 'card stat' }, h('b', {}, `${t.reached}`), h('span', {}, `of ${t.due} due reached`)),
-        h('div', { class: 'card stat' }, h('b', {}, `${t.needsCare}`), h('span', {}, 'need care')),
-        h('div', { class: 'card stat' }, h('b', {}, `${t.urgent}`), h('span', {}, 'urgent'))),
+        h('div', { class: 'card stat needs' }, h('b', {}, `${t.needsCare}`), h('span', {}, 'need care')),
+        h('div', { class: 'card stat urgent' }, h('b', {}, `${t.urgent}`), h('span', {}, 'urgent'))),
       h('div', { class: 'cols', style: { marginTop: '8px' } },
         h('div', {},
           h('div', { class: 'section-title' }, h('h2', {}, `Leaders · ${o.leaders.length}`), h('span', { class: 'small muted' }, `${t.people} people in care`)),
           h('div', { class: 'card table-box' }, h('table', { class: 'leaders' },
             h('thead', {}, h('tr', {}, ['Leader', 'This week', 'Methods', 'Last logged', 'Needs care'].map((c) => h('th', { scope: 'col' }, c)))),
             h('tbody', {}, o.leaders.map((l) => h('tr', {},
-              h('th', { scope: 'row', style: { textTransform: 'none', letterSpacing: 0, fontSize: '14px', color: 'var(--ink)', padding: '14px 12px', borderTop: '1px solid #d5dde5' } }, l.option + (l.isAdmin ? ' (you)' : '')),
+              h('th', { scope: 'row' }, l.option + (l.isAdmin ? ' (you)' : '')),
               h('td', {}, `${l.reached}/${l.due}`, l.due && l.reached / l.due < 0.34 && l.lastLogged && (Date.now() - new Date(l.lastLogged)) > 10 * 86400000 ? h('span', { class: 'muted' }, ' · behind') : ''),
               h('td', { class: 'muted' }, methodsText(l.methods)),
               h('td', { class: 'muted' }, l.lastLogged ? relDay(l.lastLogged) : 'never'),
@@ -486,7 +499,7 @@ async function renderOverview() {
           h('div', { class: 'section-title' }, h('h2', {}, 'Needs your attention')),
           o.attention.length ? h('ul', { class: 'list' }, o.attention.map((a) => h('li', { class: 'card person-top' },
             h('div', {}, h('a', { class: 'person-name', href: `#/p/${a.id}`, style: { fontSize: '17px' } }, a.name), h('div', { class: 'small muted' }, `${a.reason} · ${a.leader}`)),
-            a.flagged && a.status !== 'Urgent' ? h('span', { class: 'chip' }, icon('flag', { size: 14 }), 'Flagged') : statusChip(a)))) : h('div', { class: 'card empty' }, 'Nobody needs extra attention right now.'),
+            a.flagged && a.status !== 'Urgent' ? h('span', { class: 'chip flag' }, icon('flag', { size: 13 }), 'Flagged') : statusChip(a)))) : h('div', { class: 'card empty' }, 'Nobody needs extra attention right now.'),
           h('div', { class: 'section-title' }, h('h2', {}, 'Latest activity'), h('span', { class: 'small muted' }, 'tap the heart to say thanks')),
           h('div', { class: 'card' }, o.recent.length ? o.recent.map((r) => h('div', { class: 'activity' },
             h('div', { style: { flex: 1, minWidth: 0 } },
@@ -526,8 +539,8 @@ async function renderSettings() {
   } });
 
   layout('settings', [
-    h('div', { class: 'eyebrow' }, 'Settings'),
-    h('h1', { style: { fontSize: '34px', marginTop: '6px' } }, 'Your ', h('em', {}, 'app')),
+    h('div', { class: 'eyebrow' }, state.me.name),
+    h('h1', { style: { fontSize: '32px', marginTop: '4px' } }, 'Settings'),
     h('section', { class: 'card', style: { marginTop: '20px' } },
       h('h2', { style: { fontSize: '20px' } }, 'Monday reminders'),
       h('p', { class: 'small muted' }, 'Every Monday at 5pm you get an email listing who to reach that week. You can also get a notification on this device.'),

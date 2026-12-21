@@ -1,4 +1,4 @@
-// Pastoral care web app. Plain JavaScript, no build step.
+// Cultivate Church Hub web app. Plain JavaScript, no build step.
 // All text from Planning Center is set with textContent, never as HTML.
 
 const app = document.getElementById('app');
@@ -196,7 +196,7 @@ function layout(active, content, { wide = false } = {}) {
   const main = h('main', { class: wide ? 'wide' : '', id: 'main' }, content);
   app.replaceChildren(h('div', { class: 'shell' },
     h('aside', { class: 'side' },
-      h('div', { class: 'brand' }, h('img', { src: '/cultivate-mark.png', alt: '' }), h('div', {}, h('div', { class: 'eyebrow' }, 'Cultivate Church'), h('strong', {}, 'Pastoral ', h('em', {}, 'care')))),
+      h('div', { class: 'brand' }, h('img', { src: '/cultivate-mark.png', alt: '' }), h('div', {}, h('div', { class: 'eyebrow' }, 'Cultivate Church'), h('strong', {}, 'Church ', h('em', {}, 'Hub')))),
       h('nav', { 'aria-label': 'Main' }, navLinks()),
       h('div', { class: 'who' }, h('div', { class: 'muted' }, 'Signed in as'), h('div', { style: { fontWeight: 600, marginTop: '2px' } }, state.me?.name || ''))),
     main,
@@ -221,8 +221,8 @@ function renderSignIn() {
   app.replaceChildren(h('div', { class: 'signin' },
     h('div', { class: 'hero' },
       h('img', { src: '/cultivate-mark.png', alt: 'Cultivate Church' }),
-      h('div', { class: 'eyebrow', style: { marginTop: '40px' } }, 'Cultivate Church'),
-      h('h1', {}, 'Pastoral ', h('em', {}, 'care')),
+      h('div', { class: 'eyebrow', style: { marginTop: '40px' } }, 'Pastoral care'),
+      h('h1', {}, 'Cultivate Church ', h('em', {}, 'Hub')),
       h('p', { class: 'muted', style: { maxWidth: '290px', lineHeight: '23px', margin: '16px 0 0' } }, 'Sign in with your Planning Center account to see the people in your care this week.'),
       params.get('error') ? h('p', { role: 'alert', style: { color: 'var(--accent)' } }, "Sign-in didn't finish. Please try again.") : null),
     h('div', { class: 'foot' },

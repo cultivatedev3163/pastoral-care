@@ -141,7 +141,7 @@ async function api(request, env, cfg, url) {
     return json({ ok: true });
   }
   if (path === '/push/summary' && method === 'GET') {
-    if (!me.leaderOption) return json({ title: 'Pastoral care', body: 'Open the app to see this week.' });
+    if (!me.leaderOption) return json({ title: 'Cultivate Church Hub', body: 'Open the app to see this week.' });
     const people = withWeek(await loadRoster(pco, cfg, { leaderOption: me.leaderOption }), cfg);
     const s = weekSummary(people);
     const names = people.filter((p) => p.due && !p.reached).map((p) => p.firstName);

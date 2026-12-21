@@ -1,7 +1,7 @@
 {
-  "name": "Pastoral care",
-  "short_name": "Care",
-  "description": "Cultivate Church pastoral care",
+  "name": "Cultivate Church Hub",
+  "short_name": "Church Hub",
+  "description": "Cultivate Church Hub: pastoral care for leaders",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

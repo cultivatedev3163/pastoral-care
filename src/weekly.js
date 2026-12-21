@@ -79,14 +79,14 @@ export function buildEmail(cfg, leader, due) {
     .join('');
   const html = `<!doctype html><html><body style="margin:0;background:#e7ecf1;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#55606b;font-weight:600">Pastoral care · this week</div>
+<div style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#55606b;font-weight:600">Cultivate Church Hub · this week</div>
 <h1 style="font-weight:400;font-size:28px;margin:8px 0 4px;color:#1f2a33">Hi ${esc(first)}, here's who to reach this week</h1>
 <p style="color:#55606b;font-size:15px;margin:0 0 16px">${due.length} ${due.length === 1 ? 'person' : 'people'} in your care would love to hear from you.</p>
 <table style="width:100%;border-collapse:collapse">${rows}</table>
-${url ? `<p style="margin:24px 0"><a href="${esc(url)}" style="display:inline-block;background:#1a66a8;color:#fff;text-decoration:none;padding:14px 22px;border-radius:14px;font-weight:600">Open pastoral care</a></p>` : ''}
+${url ? `<p style="margin:24px 0"><a href="${esc(url)}" style="display:inline-block;background:#1a66a8;color:#fff;text-decoration:none;padding:14px 22px;border-radius:14px;font-weight:600">Open Church Hub</a></p>` : ''}
 <p style="color:#55606b;font-size:12px">Thank you for caring for our church family. Please keep this email private.</p>
 </div></body></html>`;
-  const text = `Hi ${first}, here's who to reach this week:\n\n${due.map((p) => `- ${p.name} (${lastLine(p)}${p.status ? ', ' + p.status : ''})`).join('\n')}\n\n${url}`;
+  const text = `Hi ${first}, here's who to reach this week:\n\n${due.map((p) => `- ${p.name} (${lastLine(p)}${p.status ? ', ' + p.status : ''})`).join("\n")}\n\nOpen Church Hub: ${url}`;
   return { from: cfg.emailFrom, to: [leader.email], subject: `${due.length} ${due.length === 1 ? 'person' : 'people'} to reach this week`, html, text };
 }
 

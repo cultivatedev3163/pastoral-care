@@ -5,7 +5,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
-    let title = 'Pastoral care';
+    let title = 'Cultivate Church Hub';
     let body = 'See who to reach this week.';
     try {
       const r = await fetch('/api/push/summary', { credentials: 'include' });

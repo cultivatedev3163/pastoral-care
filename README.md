@@ -1,6 +1,6 @@
-# Pastoral care
+# Cultivate Church Hub
 
-Cultivate Church's pastoral care app. Leaders see who to reach each week, log
+Cultivate Church Hub, the church's pastoral care app. Leaders see who to reach each week, log
 each contact, and Daniel sees how everyone is being cared for.
 
 Everything about people lives in **Planning Center People**. The app stores no

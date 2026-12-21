@@ -9,6 +9,7 @@
   --accent-hover: #14558d;
   --engaged: #56602f;
   --steady: #b08d52;
+  --urgent: #c0392b;
   --raised: 9px 9px 18px var(--shade), -9px -9px 18px var(--light);
   --raised-sm: 5px 5px 10px var(--shade), -5px -5px 10px var(--light);
   --inset: inset 4px 4px 9px var(--shade), inset -4px -4px 9px var(--light);
@@ -96,7 +97,7 @@ main { flex: 1; min-width: 0; padding: 28px 20px 110px; max-width: 760px; margin
 .chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 999px; box-shadow: var(--raised-sm); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .chip.flat { box-shadow: var(--inset); color: var(--muted); }
-.chip.urgent { background: var(--accent); color: #fff; }
+.chip.urgent { background: var(--urgent); color: #fff; }
 .chip.done { box-shadow: var(--inset); color: var(--accent); }
 .reached { opacity: .72; }
 

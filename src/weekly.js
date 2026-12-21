@@ -73,7 +73,7 @@ export function buildEmail(cfg, leader, due) {
   const first = leader.firstName || 'there';
   const rows = due
     .map((p) => {
-      const tag = p.status === 'Urgent' || p.status === 'Needs Care' ? ` · <strong style="color:#1a66a8">${esc(p.status)}</strong>` : '';
+      const tag = p.status === 'Urgent' || p.status === 'Needs Care' ? ` · <strong style="color:${p.status === 'Urgent' ? '#c0392b' : '#1a66a8'}">${esc(p.status)}</strong>` : '';
       return `<tr><td style="padding:12px 0;border-bottom:1px solid #d5dde5"><div style="font-size:16px;color:#1f2a33">${esc(p.name)}</div><div style="font-size:13px;color:#55606b">${esc(lastLine(p))}${tag}</div></td></tr>`;
     })
     .join('');

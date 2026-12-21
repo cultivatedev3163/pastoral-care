@@ -56,6 +56,39 @@ jobs:
           echo "KV id: $id"
           sed -i "s/REPLACE_WITH_KV_ID/$id/" wrangler.toml
 
+      - name: Set up the tasks and events database (D1)
+        run: |
+          set +e
+          id=$(npx wrangler d1 list --json 2>/dev/null | node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              try{const db=JSON.parse(s.slice(s.indexOf("["))).find(d=>d.name==="church-hub");process.stdout.write(db?db.uuid:"")}catch{}
+            })')
+          if [ -z "$id" ]; then
+            npx wrangler d1 create church-hub > /tmp/d1.txt 2>&1
+            cat /tmp/d1.txt
+            id=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' /tmp/d1.txt | head -1)
+          fi
+          if [ -n "$id" ]; then
+            echo "D1 id: $id"
+            sed -i "s/REPLACE_WITH_D1_ID/$id/" wrangler.toml
+            CI=true npx wrangler d1 migrations apply DB --remote || { echo "::error::Database migration failed"; exit 1; }
+          else
+            echo "::warning::Could not create the D1 database. Add 'D1: Edit' to the Cloudflare API token. Deploying without tasks and events for now."
+            sed -i '/# >>> D1/,/# <<< D1/d' wrangler.toml
+          fi
+
+      - name: Set up file storage (R2)
+        run: |
+          set +e
+          if npx wrangler r2 bucket list 2>/dev/null | grep -q "church-hub-files"; then
+            echo "R2 bucket exists"
+          elif npx wrangler r2 bucket create church-hub-files; then
+            echo "R2 bucket created"
+          else
+            echo "::warning::Could not create the R2 bucket. Turn on R2 in the Cloudflare dashboard and add 'Workers R2 Storage: Edit' to the API token. Deploying without file uploads and backups for now."
+            sed -i '/# >>> R2/,/# <<< R2/d' wrangler.toml
+          fi
+
       - name: Deploy
         run: npx wrangler deploy
 
@@ -64,10 +97,11 @@ jobs:
           PCO_CLIENT_ID: ${{ secrets.PCO_CLIENT_ID }}
           PCO_CLIENT_SECRET: ${{ secrets.PCO_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CIRCLEBACK_SECRET: ${{ secrets.CIRCLEBACK_SECRET }}
         run: |
           node -e '
             const out={};
-            for (const k of ["PCO_CLIENT_ID","PCO_CLIENT_SECRET","RESEND_API_KEY"]) if (process.env[k]) out[k]=process.env[k];
+            for (const k of ["PCO_CLIENT_ID","PCO_CLIENT_SECRET","RESEND_API_KEY","CIRCLEBACK_SECRET"]) if (process.env[k]) out[k]=process.env[k];
             require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(out));
             console.log("Setting:", Object.keys(out).join(", ") || "(none yet)");
           '

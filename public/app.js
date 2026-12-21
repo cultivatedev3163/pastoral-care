@@ -37,6 +37,19 @@ const ICONS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>',
+  care: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
+  tasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  events: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>',
+  minutes: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 };
 
 function icon(name, { size = 18, fill = false, stroke = 1.6, color = 'currentColor' } = {}) {
@@ -188,11 +201,16 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- layout ----------
 
+const CARE_PAGES = ['home', 'week', 'people', 'overview'];
 function layout(active, content, { wide = false } = {}) {
-  const links = [['week', '#/', 'This week', 'week'], ['people', '#/people', 'People', 'people']];
-  if (state.me?.isAdmin) links.push(['overview', '#/overview', 'Overview', 'chart']);
-  links.push(['settings', '#/settings', 'Settings', 'gear']);
-  const navLinks = (withIcons) => links.map(([key, href, label, ic]) => h('a', { href, 'aria-current': key === active ? 'page' : null }, withIcons ? icon(ic, { size: 22, stroke: key === active ? 2 : 1.6 }) : null, label));
+  const section = CARE_PAGES.includes(active) ? 'care' : active;
+  const links = [['care', '#/', 'Care', 'care'], ['tasks', '#/tasks', 'Tasks', 'tasks'], ['events', '#/events', 'Events', 'events'], ['minutes', '#/minutes', 'Minutes', 'minutes'], ['settings', '#/settings', 'Settings', 'gear']];
+  const navLinks = (withIcons) => links.map(([key, href, label, ic]) => h('a', { href, 'aria-current': key === section ? 'page' : null }, icon(ic, { size: withIcons ? 22 : 19, stroke: key === section ? 2 : 1.6 }), label));
+  if (['week', 'people', 'overview'].includes(active)) {
+    const sub = [['week', '#/care', 'This week'], ['people', '#/people', 'People']];
+    if (state.me?.isAdmin) sub.push(['overview', '#/overview', 'Overview']);
+    content = [h('nav', { class: 'seg', 'aria-label': 'Care' }, sub.map(([k, href, label]) => h('a', { href, 'aria-current': k === active ? 'page' : null }, label))), content];
+  }
   const main = h('main', { class: wide ? 'wide' : '', id: 'main' }, content);
   app.replaceChildren(h('div', { class: 'shell' },
     h('aside', { class: 'side' },
@@ -205,8 +223,8 @@ function layout(active, content, { wide = false } = {}) {
   return main;
 }
 
-function loading(active) {
-  layout(active, h('div', { class: 'loading' }, 'Loading from Planning Center…'));
+function loading(active, text) {
+  layout(active, h('div', { class: 'loading' }, text || (CARE_PAGES.includes(active) ? 'Loading from Planning Center…' : 'Loading…')));
 }
 
 function errorView(active, err) {
@@ -459,7 +477,7 @@ async function renderSaved(id, params) {
     next ? h('div', { class: 'card', style: { marginTop: '14px', width: '100%', maxWidth: '420px', textAlign: 'left' } },
       h('div', { class: 'eyebrow' }, 'Next up'),
       h('div', { class: 'row', style: { justifyContent: 'space-between', marginTop: '8px' } }, h('span', { class: 'person-name' }, next.name), h('a', { class: 'btn primary', href: `#/log/${next.id}` }, 'Log contact'))) : null,
-    h('a', { class: 'btn', href: '#/', style: { marginTop: '14px' } }, 'Back to this week')));
+    h('a', { class: 'btn', href: '#/care', style: { marginTop: '14px' } }, 'Back to this week')));
 }
 
 function renderAllDone(week) {
@@ -473,7 +491,7 @@ function renderAllDone(week) {
       h('div', { class: 'eyebrow' }, `From ${state.me.adminName}`),
       thanks.slice(0, 3).map((t) => h('div', { class: 'activity' }, icon('heart', { size: 18, fill: true, color: '#1a66a8' }),
         h('div', {}, h('div', { style: { fontSize: '14px' } }, `${state.me.adminName} thanked you for your ${thanksPhrase(t)} ${t.personName}`), h('div', { class: 'small muted' }, relDay(t.at)))))) : null,
-    h('a', { class: 'btn', href: '#/', style: { marginTop: '14px' } }, 'Back to this week')));
+    h('a', { class: 'btn', href: '#/care', style: { marginTop: '14px' } }, 'Back to this week')));
 }
 
 async function renderOverview() {
@@ -532,7 +550,7 @@ async function renderSettings() {
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 3000))]);
     subscribed = !!(reg && (await reg.pushManager.getSubscription()));
   }
-  const pushBtn = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(subscribed), 'aria-label': 'Monday reminders on this device', onclick: async () => {
+  const pushBtn = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(subscribed), 'aria-label': 'Notifications on this device', onclick: async () => {
     try {
       const reg = await navigator.serviceWorker.ready;
       if (subscribed) {
@@ -555,8 +573,8 @@ async function renderSettings() {
     h('div', { class: 'eyebrow' }, state.me.name),
     h('h1', { style: { fontSize: '32px', marginTop: '4px' } }, 'Settings'),
     h('section', { class: 'card', style: { marginTop: '20px' } },
-      h('h2', { style: { fontSize: '20px' } }, 'Monday reminders'),
-      h('p', { class: 'small muted' }, 'Every Monday at 5pm you get an email listing who to reach that week. You can also get a notification on this device.'),
+      h('h2', { style: { fontSize: '20px' } }, 'Reminders'),
+      h('p', { class: 'small muted' }, 'Mondays at 5pm: who to reach that week. Tuesdays at 9am: your tasks due that week. Both come by email, and as notifications on this device if you turn them on. Nudges and date changes come as notifications too.'),
       pushSupported ? h('div', { class: 'toggle-row' }, h('div', { style: { fontWeight: 600 } }, 'Notifications on this device'), pushBtn)
         : h('p', { class: 'small' }, isIOS && !standalone ? 'On iPhone, first add this app to your Home Screen: tap Share, then “Add to Home Screen”. Then open it from there and come back here.' : 'This browser can’t show notifications. The Monday email still comes.')),
     !standalone ? h('section', { class: 'card', style: { marginTop: '18px' } },
@@ -586,6 +604,26 @@ async function renderSettings() {
           btn.disabled = false;
         } }, 'Send me a test')),
       h('div', { id: 'weekly-out', style: { marginTop: '12px' } })) : null,
+    state.me.isAdmin ? h('section', { class: 'card', style: { marginTop: '18px' } },
+      h('h2', { style: { fontSize: '20px' } }, 'Tuesday task reminder (pastor only)'),
+      h('p', { class: 'small muted' }, 'See what each leader will be told about on Tuesday morning.'),
+      h('button', { class: 'btn', onclick: async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const r = await api('/admin/task-reminder', { method: 'POST', body: { send: false } });
+          const out = document.getElementById('tasks-out');
+          const rows = r.sent || [];
+          out.replaceChildren(...(r.skipped ? [h('p', { class: 'small' }, 'Tasks are still being set up.')] : rows.length ? rows.map((s) => h('div', { class: 'small' }, `${s.leader}: ${s.tasks} due this week${s.overdue ? `, ${s.overdue} overdue` : ''}`)) : [h('p', { class: 'small' }, 'Nobody has tasks due in the next week.')]));
+        } catch (err) { toast(err.message); }
+        btn.disabled = false;
+      } }, 'Preview Tuesday reminder'),
+      h('div', { id: 'tasks-out', style: { marginTop: '12px' } })) : null,
+    state.me.isAdmin ? h('section', { class: 'card', style: { marginTop: '18px' } },
+      h('h2', { style: { fontSize: '20px' } }, 'Meeting minutes (pastor only)'),
+      h('p', { class: 'small muted' }, 'Circleback sends each finished meeting to the hub. To connect it, in Circleback go to Automations, add a webhook step, and paste this address:'),
+      h('div', { class: 'well', style: { wordBreak: 'break-all', fontSize: '14px', fontWeight: 600 } }, `${location.origin}/api/hooks/circleback`),
+      h('p', { class: 'small muted' }, 'Circleback then shows a signing secret. Save it in GitHub as a repository secret named CIRCLEBACK_SECRET, the same way as the other secrets. Please don’t paste it into a chat.')) : null,
     h('section', { class: 'card', style: { marginTop: '18px' } },
       h('div', { class: 'small muted' }, 'Signed in as'), h('div', { style: { fontWeight: 600, margin: '2px 0 14px' } }, state.me.name),
       h('button', { class: 'btn', onclick: async () => { await api('/logout', { method: 'POST', body: {} }); state.me = null; renderSignIn(); } }, 'Sign out')),
@@ -598,6 +636,677 @@ function b64ToBytes(s) {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
+// ---------- hub: home, tasks, events, minutes ----------
+
+const TASK_STATUS = {
+  todo: { label: 'Haven’t started', cls: 'todo' },
+  doing: { label: 'In progress', cls: 'doing' },
+  done: { label: 'Complete', cls: 'done' },
+};
+
+function ymdToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date());
+}
+function ymdAdd(ymd, n) {
+  const d = new Date(ymd + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function fmtYmd(ymd, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  if (!ymd) return '';
+  return new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-AU', { ...opts, timeZone: 'UTC' });
+}
+function fmtTime(hhmm) {
+  if (!hhmm) return '';
+  const [hh, mm] = hhmm.split(':').map(Number);
+  return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')}${hh < 12 ? 'am' : 'pm'}`;
+}
+function daysUntil(ymd) {
+  return Math.round((new Date(ymd + 'T00:00:00Z') - new Date(ymdToday() + 'T00:00:00Z')) / 86400000);
+}
+function whenText(ymd) {
+  const n = daysUntil(ymd);
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  if (n > 1 && n < 7) return `in ${n} days`;
+  return fmtYmd(ymd);
+}
+function plural(n, one, many = one + 's') {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function statusPill(t) {
+  if (t.overdue) return h('span', { class: 'pill overdue' }, h('span', { class: 'lamp' }), 'Overdue');
+  const s = TASK_STATUS[t.status] || TASK_STATUS.todo;
+  return h('span', { class: 'pill ' + s.cls }, h('span', { class: 'lamp' }), s.label);
+}
+function eventTag(t) {
+  if (!t.eventId) return null;
+  return h('a', { class: 'evtag', href: `#/events/${t.eventId}` }, icon('events', { size: 14, stroke: 1.9 }), t.eventTitle || 'Event');
+}
+function personBadge(name, { size = 'sm' } = {}) {
+  return h('span', { class: 'badge ' + size, 'aria-hidden': 'true' }, initials(name || '?').slice(0, 1));
+}
+function dueLine(t) {
+  if (!t.due) return h('span', { class: 'due' }, icon('clock', { size: 15 }), 'No due date');
+  if (t.overdue) return h('span', { class: 'due late' }, icon('clock', { size: 15, stroke: 2 }), `Overdue · was ${fmtYmd(t.due)}`);
+  if (t.status === 'done') return h('span', { class: 'due' }, icon('check', { size: 15 }), t.completedAt ? `Done ${relDay(t.completedAt)}` : 'Done');
+  return h('span', { class: 'due' }, icon('clock', { size: 15 }), `Due ${fmtYmd(t.due)}`);
+}
+function backLink(href, label) {
+  return h('a', { class: 'back', href }, icon('back', { size: 18, stroke: 2 }), label);
+}
+function hubError(active, e) {
+  if (e.message === 'signin') return;
+  errorView(active, e);
+}
+
+// ----- Home -----
+
+async function renderHome() {
+  loading('home');
+  const [week, hub] = await Promise.all([api('/week').catch((e) => ({ error: e })), api('/hub/summary').catch((e) => ({ error: e }))]);
+  if (week.error?.message === 'signin' || hub.error?.message === 'signin') return;
+  const today = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const careN = week.error || week.notLeader ? null : week.summary.toGo;
+  const careSub = week.error ? 'Couldn’t load this week' : week.notLeader ? 'See everyone’s care' : week.summary.due === 0 ? 'Nobody due this week' : careN === 0 ? 'Everyone reached. Thank you!' : 'Pastoral care this week';
+  let taskSub = 'Being set up';
+  let taskN = null;
+  let eventSub = 'Being set up';
+  let eventN = null;
+  if (!hub.error) {
+    const t = hub.tasks;
+    taskN = t.open;
+    const bits = [];
+    if (t.dueToday) bits.push(`${t.dueToday} due today`);
+    if (t.dueTomorrow) bits.push(`${t.dueTomorrow} due tomorrow`);
+    if (t.overdue) bits.push(`${t.overdue} overdue`);
+    taskSub = bits.length ? bits.join(', ') : t.open ? 'Nothing due in the next day' : 'All caught up';
+    eventN = hub.events.upcoming;
+    eventSub = hub.events.next ? `${hub.events.next.title} ${whenText(hub.events.next.date)}` : 'Nothing coming up';
+  }
+  const card = (cls, href, ic, title, sub, n, unit) =>
+    h('a', { class: 'home-card ' + cls, href },
+      h('span', { class: 'home-icon' }, icon(ic, { size: 28, stroke: 1.9, color: '#fff' })),
+      h('span', { class: 'home-text' }, h('span', { class: 'home-title' }, title), h('span', { class: 'home-sub' }, sub)),
+      n === null ? null : h('span', { class: 'home-count' }, h('b', {}, String(n)), h('span', {}, unit)));
+  layout('home', [
+    h('div', { class: 'muted', style: { fontSize: '14px' } }, today),
+    h('h1', { class: 'hello' }, `Hi ${state.me.firstName || state.me.name}`),
+    h('div', { class: 'muted', style: { fontSize: '15px', marginTop: '6px' } }, 'Here’s what needs you today.'),
+    state.me.isAdmin && hub.approvals ? h('a', { class: 'card banner', href: '#/tasks/team', style: { textDecoration: 'none' } },
+      h('p', {}, `${plural(hub.approvals, 'date change')} waiting for you`), h('span', { class: 'btn primary' }, 'Review')) : null,
+    pendingBanner(),
+    h('div', { class: 'home-cards' },
+      card('care', week.notLeader && state.me.isAdmin ? '#/overview' : '#/care', 'care', 'Care', careSub, careN, 'to contact'),
+      card('tasks', '#/tasks', 'tasks', 'Tasks', taskSub, taskN, 'open'),
+      card('events', '#/events', 'events', 'Events', eventSub, eventN, 'coming up')),
+  ]);
+}
+
+// ----- Tasks -----
+
+function taskRow(t, { showPeople = false } = {}) {
+  const others = t.assignees.filter((a) => a.personId !== state.me.personId);
+  return h('li', { class: 'task-row' },
+    h('a', { class: 'task-title', href: `#/tasks/${t.id}` }, t.title),
+    t.shared && others.length && !showPeople ? h('span', { class: 'with' }, personBadge(others[0].name), `Shared with ${others.map((a) => a.name).join(', ')}`) : null,
+    showPeople ? h('span', { class: 'with' }, personBadge(t.assignees[0]?.name), t.assignees.map((a) => a.name).join(', ')) : null,
+    t.request ? h('span', { class: 'small', style: { color: '#6a4700', fontWeight: 600 } }, `New date asked: ${fmtYmd(t.request.newDate)}`) : null,
+    h('div', { class: 'task-meta' }, dueLine(t), statusPill(t)));
+}
+
+function taskGroups(tasks, opts) {
+  const plain = tasks.filter((t) => !t.eventId);
+  const byEvent = new Map();
+  for (const t of tasks.filter((t) => t.eventId)) {
+    if (!byEvent.has(t.eventId)) byEvent.set(t.eventId, []);
+    byEvent.get(t.eventId).push(t);
+  }
+  const out = [];
+  if (plain.length) out.push(h('div', { class: 'card-label group-label' }, 'Tasks'), h('ul', { class: 'card task-list' }, plain.map((t) => taskRow(t, opts))));
+  if (byEvent.size) {
+    out.push(h('div', { class: 'card-label group-label' }, 'For events'));
+    for (const list of byEvent.values()) {
+      out.push(h('div', { class: 'card task-list', style: { marginBottom: '12px' } }, h('div', { style: { padding: '16px 0 4px' } }, eventTag(list[0])), h('ul', { class: 'plain' }, list.map((t) => taskRow(t, opts)))));
+    }
+  }
+  return out;
+}
+
+async function renderTasks(show) {
+  loading('tasks');
+  try {
+    const { tasks } = await api('/tasks');
+    const filter = ['open', 'done'].includes(show) ? show : 'all';
+    const open = tasks.filter((t) => t.status !== 'done');
+    const done = tasks.filter((t) => t.status === 'done');
+    const shown = filter === 'open' ? open : filter === 'done' ? done : tasks;
+    layout('tasks', [
+      h('div', { class: 'eyebrow' }, state.me.name),
+      h('div', { class: 'page-head' }, h('h1', {}, 'My tasks'),
+        state.me.isAdmin ? h('a', { class: 'btn primary', href: '#/tasks/new' }, icon('plus', { size: 18, stroke: 2.2 }), 'New task') : null),
+      state.me.isAdmin ? h('nav', { class: 'seg', 'aria-label': 'Tasks', style: { marginTop: '14px' } },
+        h('a', { href: '#/tasks', 'aria-current': 'page' }, 'Mine'), h('a', { href: '#/tasks/team' }, 'Team')) : null,
+      h('div', { class: 'filters' },
+        [['all', `All ${tasks.length}`], ['open', `Open ${open.length}`], ['done', `Done ${done.length}`]].map(([k, label]) =>
+          h('a', { class: 'filter', href: k === 'all' ? '#/tasks' : `#/tasks?show=${k}`, 'aria-pressed': String(filter === k) }, label))),
+      shown.length ? taskGroups(shown) : h('div', { class: 'empty' }, filter === 'done' ? 'Nothing completed yet.' : tasks.length ? 'All done. Nice work!' : `No tasks for you yet. When ${state.me.adminName} assigns one, it shows up here.`),
+    ]);
+  } catch (e) { hubError('tasks', e); }
+}
+
+async function renderTask(id) {
+  loading('tasks');
+  try {
+    const { task: t, canEdit, isMine } = await api(`/tasks/${id}`);
+    const others = t.assignees.filter((a) => a.personId !== state.me.personId);
+    const canStatus = isMine || canEdit;
+    const setStatus = async (status) => {
+      try {
+        await api(`/tasks/${id}/status`, { method: 'POST', body: { status } });
+        if (status === 'done') toast('Marked complete. Thank you!');
+        renderTask(id);
+      } catch (err) { toast(err.message); }
+    };
+    const statusBox = h('section', { class: 'card', style: { marginTop: '18px' } },
+      h('div', { class: 'card-label' }, 'Status'),
+      h('div', { class: 'lights', role: 'radiogroup', 'aria-label': 'Status' }, Object.entries(TASK_STATUS).map(([k, s]) =>
+        h('button', { type: 'button', class: 'light ' + s.cls, role: 'radio', 'aria-checked': String(t.status === k), disabled: !canStatus, onclick: () => t.status !== k && setStatus(k) },
+          h('span', { class: 'lamp' }, k === 'todo' ? null : icon(k === 'done' ? 'check' : 'clock', { size: 15, stroke: 2.4, color: '#fff' })), s.label))));
+    layout('tasks', [
+      backLink(canEdit && !isMine ? '#/tasks/team' : '#/tasks', canEdit && !isMine ? 'Team tasks' : 'My tasks'),
+      eventTag(t) ? h('div', {}, eventTag(t)) : null,
+      h('h1', { class: 'task-h1' }, t.title),
+      h('div', { class: 'row muted', style: { gap: '16px', marginTop: '14px', fontSize: '14px', flexWrap: 'wrap' } },
+        dueLine(t), h('span', { class: 'row', style: { gap: '6px' } }, personBadge(state.me.adminName), `Assigned by ${state.me.adminName}`)),
+      t.request ? h('div', { class: 'card banner amber', role: 'status' },
+        h('p', {}, `${t.request.personId === state.me.personId ? 'You asked' : t.request.by + ' asked'} to move this to ${fmtYmd(t.request.newDate)}. ${canEdit ? '' : `Waiting for ${state.me.adminName}.`}`),
+        canEdit ? h('div', { class: 'row' },
+          h('button', { class: 'btn primary', onclick: () => decide(t.request.id, true, () => renderTask(id)) }, 'Approve'),
+          h('button', { class: 'btn', onclick: () => decide(t.request.id, false, () => renderTask(id)) }, 'Decline')) : null) : null,
+      statusBox,
+      t.details ? h('section', { class: 'card', style: { marginTop: '12px' } }, h('div', { class: 'card-label' }, 'Details'), h('p', { class: 'prose' }, t.details)) : null,
+      t.assignees.length > 1 || !isMine ? h('section', { class: 'card', style: { marginTop: '12px' } },
+        h('div', { class: 'card-label' }, isMine ? 'Shared with' : 'Assigned to'),
+        h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '10px' } }, (isMine ? others : t.assignees).map((a) => h('span', { class: 'person-chip' }, personBadge(a.name, { size: 'md' }), a.name))),
+        t.shared ? h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'Appears on each of their lists with one shared status.') : null) : null,
+      h('div', { class: 'stack', style: { marginTop: '16px' } },
+        canStatus && t.status !== 'done' ? h('button', { class: 'btn primary big', onclick: () => setStatus('done') }, icon('check', { stroke: 2.2 }), 'Mark complete') : null,
+        isMine && t.status !== 'done' ? h('a', { class: 'btn big', href: `#/tasks/${id}/propose` }, icon('calendar', { stroke: 1.9 }), 'Propose new date') : null,
+        canEdit && t.status !== 'done' && others.length ? h('a', { class: 'btn big', href: `#/tasks/${id}/nudge` }, icon('bell', { stroke: 1.9 }), 'Send a nudge') : null,
+        canEdit ? editDue(t) : null,
+        canEdit ? h('button', { class: 'btn plain big', onclick: async () => {
+          if (!window.confirm('Delete this task for everyone?')) return;
+          try { await api(`/tasks/${id}`, { method: 'DELETE', body: {} }); toast('Task deleted'); location.hash = '#/tasks/team'; } catch (err) { toast(err.message); }
+        } }, icon('trash'), 'Delete task') : null),
+    ]);
+  } catch (e) { hubError('tasks', e); }
+}
+
+function editDue(t) {
+  const input = h('input', { type: 'date', value: t.due || '', 'aria-label': 'Due date' });
+  return h('div', { class: 'card row', style: { gap: '10px', flexWrap: 'wrap' } },
+    h('span', { style: { fontWeight: 600, flex: '1 1 100%' } }, 'Change due date'),
+    h('div', { style: { flex: '1 1 160px' } }, input),
+    h('button', { class: 'btn', onclick: async () => {
+      try { await api(`/tasks/${t.id}`, { method: 'PATCH', body: { due: input.value || null } }); toast('Due date changed'); renderTask(t.id); } catch (err) { toast(err.message); }
+    } }, 'Save'));
+}
+
+async function decide(requestId, approve, after) {
+  try {
+    await api(`/requests/${requestId}`, { method: 'POST', body: { approve } });
+    toast(approve ? 'New date approved' : 'Request declined');
+    after();
+  } catch (err) { toast(err.message); }
+}
+
+async function renderPropose(id) {
+  loading('tasks');
+  try {
+    const { task: t } = await api(`/tasks/${id}`);
+    const today = ymdToday();
+    const input = h('input', { type: 'date', id: 'newdate', min: today, value: t.due && t.due >= today ? ymdAdd(t.due, 7) : ymdAdd(today, 1) });
+    const reason = h('textarea', { id: 'reason', placeholder: `A short reason for ${state.me.adminName}`, maxlength: 1000, style: { minHeight: '100px' } });
+    const quick = (label, ymd) => h('button', { type: 'button', class: 'filter', onclick: () => { input.value = ymd; } }, label);
+    const send = h('button', { class: 'btn primary big', type: 'submit' }, icon('send', { stroke: 1.9 }), `Send to ${state.me.adminName}`);
+    layout('tasks', [
+      backLink(`#/tasks/${id}`, 'Task'),
+      h('h1', { class: 'task-h1' }, 'Propose a new date'),
+      h('section', { class: 'card', style: { marginTop: '16px' } },
+        eventTag(t) ? h('div', { style: { marginBottom: '8px' } }, eventTag(t)) : null,
+        h('div', { style: { fontWeight: 600, fontSize: '17px' } }, t.title),
+        h('div', { class: 'small muted', style: { marginTop: '4px' } }, t.due ? `Currently due ${fmtYmd(t.due)}` : 'No due date yet')),
+      h('form', { onsubmit: async (e) => {
+        e.preventDefault();
+        send.disabled = true;
+        try {
+          await api(`/tasks/${id}/propose`, { method: 'POST', body: { date: input.value, reason: reason.value } });
+          toast(`Sent to ${state.me.adminName}`);
+          location.hash = `#/tasks/${id}`;
+        } catch (err) { toast(err.message); send.disabled = false; }
+      } },
+        h('label', { class: 'field', for: 'newdate' }, h('span', {}, 'New date')), input,
+        h('div', { class: 'filters' }, quick('Tomorrow', ymdAdd(today, 1)), quick('Next week', ymdAdd(t.due && t.due >= today ? t.due : today, 7)), quick('In 2 weeks', ymdAdd(t.due && t.due >= today ? t.due : today, 14))),
+        h('label', { class: 'field', for: 'reason' }, h('span', {}, 'Reason')), reason,
+        h('p', { class: 'small muted' }, `${state.me.adminName} will get this to approve. The due date stays as it is until then.`),
+        send),
+    ]);
+  } catch (e) { hubError('tasks', e); }
+}
+
+function nudgeText(t, name) {
+  return `Hi ${name}, a quick nudge on “${t.title}”${t.due ? `, due ${fmtYmd(t.due)}` : ''}. Can you update the status, or propose a new date?`;
+}
+
+async function renderNudge(id) {
+  loading('tasks');
+  try {
+    const { task: t } = await api(`/tasks/${id}`);
+    const to = t.assignees.filter((a) => a.personId !== state.me.personId);
+    const msg = h('textarea', { id: 'msg', maxlength: 500, style: { minHeight: '120px' } });
+    msg.value = nudgeText(t, to.length === 1 ? to[0].name.replace(/^Ps /, '') : 'team');
+    const email = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Also email' , onclick: () => email.setAttribute('aria-checked', String(email.getAttribute('aria-checked') !== 'true')) });
+    const send = h('button', { class: 'btn primary big', type: 'submit' }, icon('bell', { stroke: 1.9 }), 'Send push notification');
+    layout('tasks', [
+      backLink(`#/tasks/${id}`, 'Task'),
+      h('h1', { class: 'task-h1' }, 'Send a nudge'),
+      h('section', { class: 'card', style: { marginTop: '16px' } },
+        to.map((a) => h('div', { class: 'row', style: { gap: '12px', marginBottom: '10px' } }, personBadge(a.name, { size: 'lg' }), h('div', {}, h('div', { style: { fontWeight: 600 } }, a.name), h('div', { class: 'small muted' }, 'Push notification to their phone')))),
+        h('div', { class: 'well', style: { marginTop: '6px' } }, eventTag(t), h('div', { style: { fontWeight: 600, marginTop: t.eventId ? '8px' : 0 } }, t.title), h('div', { class: 'small', style: { color: t.overdue ? 'var(--needs)' : 'var(--muted)', marginTop: '4px', fontWeight: 600 } }, t.overdue ? `Overdue · was ${fmtYmd(t.due)}` : t.due ? `Due ${fmtYmd(t.due)}` : 'No due date'))),
+      h('form', { onsubmit: async (e) => {
+        e.preventDefault();
+        send.disabled = true;
+        try {
+          const r = await api(`/tasks/${id}/nudge`, { method: 'POST', body: { message: msg.value, email: email.getAttribute('aria-checked') === 'true' } });
+          const emailed = (r.email || []).filter((x) => x.sent).length;
+          toast(r.push ? `Nudge sent${emailed ? ' and emailed' : ''}` : emailed ? 'Emailed. Their phone doesn’t have notifications on yet.' : 'Saved. Their phone doesn’t have notifications on yet, so they’ll see it next time they open the hub.');
+          location.hash = '#/tasks/team';
+        } catch (err) { toast(err.message); send.disabled = false; }
+      } },
+        h('label', { class: 'field', for: 'msg' }, h('span', {}, 'Message')), msg,
+        h('div', { class: 'card toggle-row' }, h('div', {}, h('div', { style: { fontWeight: 600 } }, 'Also email'), h('div', { class: 'small muted' }, 'Same message, as a backup')), email),
+        h('div', { style: { marginTop: '18px' } }, send)),
+    ]);
+  } catch (e) { hubError('tasks', e); }
+}
+
+async function renderTeam() {
+  loading('tasks');
+  try {
+    const d = await api('/team');
+    const nudgeAll = async (btn) => {
+      btn.disabled = true;
+      let n = 0;
+      for (const t of d.overdue) {
+        const first = t.assignees.find((a) => a.personId !== state.me.personId);
+        if (!first) continue;
+        try { await api(`/tasks/${t.id}/nudge`, { method: 'POST', body: { message: nudgeText(t, first.name.replace(/^Ps /, '')) } }); n++; } catch {}
+      }
+      toast(`Nudged ${plural(n, 'task')}`);
+      renderTeam();
+    };
+    layout('tasks', [
+      h('div', { class: 'eyebrow' }, state.me.adminName),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Tasks across the team'), h('a', { class: 'btn primary', href: '#/tasks/new' }, icon('plus', { size: 18, stroke: 2.2 }), 'New task')),
+      h('nav', { class: 'seg', 'aria-label': 'Tasks', style: { marginTop: '14px' } }, h('a', { href: '#/tasks' }, 'Mine'), h('a', { href: '#/tasks/team', 'aria-current': 'page' }, 'Team')),
+      h('div', { class: 'stats four' },
+        h('div', { class: 'card stat' }, h('b', {}, String(d.stats.open)), h('span', {}, 'Tasks open')),
+        h('div', { class: 'card stat' }, h('b', {}, String(d.stats.doing)), h('span', {}, 'In progress')),
+        h('div', { class: 'card stat' }, h('b', { style: { color: '#1b7a38' } }, String(d.stats.doneThisMonth)), h('span', {}, 'Complete this month')),
+        h('div', { class: 'card stat' }, h('b', { style: { color: 'var(--needs)' } }, String(d.stats.overdue)), h('span', {}, 'Overdue'))),
+      d.requests.length ? h('section', { class: 'card', style: { marginTop: '18px' } },
+        h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } }, h('h2', { style: { fontSize: '18px' } }, 'Waiting for your approval'), h('span', { class: 'pill doing' }, h('span', { class: 'lamp' }), plural(d.requests.length, 'date request'))),
+        d.requests.map((t) => h('div', { class: 'req' },
+          personBadge(t.request.by, { size: 'lg' }),
+          h('div', { style: { flex: '1 1 220px', minWidth: 0 } },
+            h('a', { class: 'task-title', href: `#/tasks/${t.id}`, style: { fontSize: '15px' } }, t.title),
+            h('div', { class: 'small muted', style: { marginTop: '4px' } }, `${t.request.by} · `, t.request.oldDate ? h('s', {}, fmtYmd(t.request.oldDate)) : 'no date', ' → ', h('b', { style: { color: 'var(--accent)' } }, fmtYmd(t.request.newDate))),
+            t.request.reason ? h('div', { class: 'small', style: { marginTop: '6px' } }, `“${t.request.reason}”`) : null),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn primary', onclick: () => decide(t.request.id, true, renderTeam) }, icon('check', { stroke: 2.2 }), 'Approve'),
+            h('button', { class: 'btn', onclick: () => decide(t.request.id, false, renderTeam) }, 'Decline'))))) : null,
+      h('section', { class: 'card', style: { marginTop: '18px' } },
+        h('div', { class: 'row', style: { justifyContent: 'space-between', flexWrap: 'wrap' } }, h('h2', { style: { fontSize: '18px' } }, 'By leader'),
+          h('div', { class: 'row small muted', style: { gap: '12px' } }, h('span', { class: 'key done' }, 'Done'), h('span', { class: 'key doing' }, 'In progress'), h('span', { class: 'key todo' }, 'Not started'))),
+        h('div', { class: 'table-box' }, h('table', { class: 'leaders' },
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Leader'), h('th', { scope: 'col' }, 'Progress'), h('th', { scope: 'col' }, 'Late'))),
+          h('tbody', {}, d.leaders.map((l) => {
+            const total = l.done + l.doing + l.todo;
+            return h('tr', {},
+              h('th', { scope: 'row' }, h('span', { class: 'row', style: { gap: '10px' } }, personBadge(l.name, { size: 'md' }), l.name)),
+              h('td', { style: { width: '50%', minWidth: '160px' } }, total ? h('div', { class: 'stack-bar', role: 'img', 'aria-label': `${l.done} done, ${l.doing} in progress, ${l.todo} not started` },
+                l.done ? h('span', { class: 'done', style: { flex: l.done } }, String(l.done)) : null,
+                l.doing ? h('span', { class: 'doing', style: { flex: l.doing } }, String(l.doing)) : null,
+                l.todo ? h('span', { class: 'todo', style: { flex: l.todo } }, String(l.todo)) : null) : h('span', { class: 'small muted' }, 'No tasks')),
+              h('td', {}, l.overdue ? h('span', { style: { color: 'var(--needs)', fontWeight: 600 } }, `${l.overdue} overdue`) : h('span', { class: 'muted' }, 'None')));
+          }))))),
+      h('section', { class: 'card', style: { marginTop: '18px' } },
+        h('div', { class: 'row', style: { justifyContent: 'space-between', flexWrap: 'wrap' } }, h('h2', { style: { fontSize: '18px' } }, 'Needs a nudge'),
+          d.overdue.length > 1 ? h('button', { class: 'btn', onclick: (e) => nudgeAll(e.currentTarget) }, icon('bell', { stroke: 1.9 }), `Nudge all ${d.overdue.length}`) : null),
+        d.overdue.length ? h('ul', { class: 'plain' }, d.overdue.map((t) => h('li', { class: 'req' },
+          personBadge(t.assignees[0]?.name, { size: 'lg' }),
+          h('div', { style: { flex: '1 1 220px', minWidth: 0 } },
+            h('a', { class: 'task-title', href: `#/tasks/${t.id}`, style: { fontSize: '15px' } }, t.title),
+            h('div', { class: 'small muted', style: { marginTop: '4px' } }, `${t.assignees.map((a) => a.name).join(', ')} · was due ${fmtYmd(t.due)}${t.nudgedAt ? ` · nudged ${relDay(t.nudgedAt)}` : ''}`),
+            t.eventId ? h('div', { style: { marginTop: '6px' } }, eventTag(t)) : null),
+          h('div', { class: 'row' }, statusPill(t), h('a', { class: 'btn', href: `#/tasks/${t.id}/nudge` }, icon('bell', { stroke: 1.9 }), 'Nudge'))))) : h('p', { class: 'muted small' }, 'Nothing overdue. Everyone is on track.')),
+    ], { wide: true });
+  } catch (e) { hubError('tasks', e); }
+}
+
+async function renderNewTask(params) {
+  loading('tasks');
+  try {
+    if (!state.me.isAdmin) return renderTasks();
+    const [{ leaders }, { upcoming }] = await Promise.all([api('/leaders'), api('/events')]);
+    const picked = new Set();
+    const title = h('input', { type: 'text', id: 'ttitle', maxlength: 200, required: true, placeholder: 'What needs doing?' });
+    const details = h('textarea', { id: 'tdetails', maxlength: 4000, placeholder: 'Anything they need to know (optional)', style: { minHeight: '90px' } });
+    const due = h('input', { type: 'date', id: 'tdue', min: ymdToday() });
+    const eventSel = h('select', { id: 'tevent' }, h('option', { value: '' }, 'Not for an event'), upcoming.map((e) => h('option', { value: e.id, selected: String(e.id) === params.get('event') ? true : null }, `${e.title} · ${fmtYmd(e.date)}`)));
+    const shared = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': 'true', 'aria-label': 'Shared task', onclick: () => shared.setAttribute('aria-checked', String(shared.getAttribute('aria-checked') !== 'true')) });
+    const sharedRow = h('div', { class: 'card toggle-row', hidden: true }, h('div', {}, h('div', { style: { fontWeight: 600 } }, 'Shared task'), h('div', { class: 'small muted' }, 'One task with one shared status. Turn off to give each person their own copy.')), shared);
+    const chips = h('div', { class: 'assign' }, leaders.map((l) => {
+      const b = h('button', { type: 'button', class: 'assign-chip', 'aria-pressed': 'false', onclick: () => {
+        picked.has(l.personId) ? picked.delete(l.personId) : picked.add(l.personId);
+        b.setAttribute('aria-pressed', String(picked.has(l.personId)));
+        sharedRow.hidden = picked.size < 2;
+      } }, personBadge(l.name, { size: 'md' }), l.name);
+      return b;
+    }));
+    const submit = h('button', { class: 'btn primary big', type: 'submit' }, 'Assign task');
+    layout('tasks', [
+      backLink(params.get('event') ? `#/events/${params.get('event')}` : '#/tasks/team', params.get('event') ? 'Event' : 'Tasks'),
+      h('h1', { class: 'task-h1' }, 'New task'),
+      h('form', { onsubmit: async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        try {
+          await api('/tasks', { method: 'POST', body: { title: title.value, details: details.value, due: due.value || null, assignees: [...picked], eventId: eventSel.value || null, shared: shared.getAttribute('aria-checked') === 'true' } });
+          toast('Task assigned');
+          location.hash = eventSel.value ? `#/events/${eventSel.value}` : '#/tasks/team';
+        } catch (err) { toast(err.message); submit.disabled = false; }
+      } },
+        h('label', { class: 'field', for: 'ttitle' }, h('span', {}, 'Task')), title,
+        h('div', { class: 'field-label', style: { marginTop: '20px' } }, 'Assign to'), chips,
+        h('label', { class: 'field', for: 'tdue' }, h('span', {}, 'Due date')), due,
+        h('label', { class: 'field', for: 'tevent' }, h('span', {}, 'For an event')), eventSel,
+        h('div', { style: { marginTop: '16px' } }, sharedRow),
+        h('label', { class: 'field', for: 'tdetails' }, h('span', {}, 'Details')), details,
+        h('div', { style: { marginTop: '20px' } }, submit)),
+    ]);
+  } catch (e) { hubError('tasks', e); }
+}
+
+// ----- Events -----
+
+function eventCard(e) {
+  const d = new Date(e.date + 'T00:00:00Z');
+  return h('li', {}, h('a', { class: 'card event-card', href: `#/events/${e.id}` },
+    h('span', { class: 'datebox', 'aria-hidden': 'true' }, h('span', {}, d.toLocaleDateString('en-AU', { month: 'short', timeZone: 'UTC' })), h('b', {}, String(d.getUTCDate()))),
+    h('span', { style: { flex: 1, minWidth: 0 } },
+      h('span', { class: 'person-name', style: { display: 'block' } }, e.title),
+      h('span', { class: 'small muted', style: { display: 'block', marginTop: '3px' } }, [fmtYmd(e.date, { weekday: 'long' }), fmtTime(e.time), e.location].filter(Boolean).join(' · ')),
+      e.taskCount ? h('span', { class: 'mini-progress' }, h('span', { class: 'bar' }, h('span', { style: { width: `${Math.round((e.doneCount / e.taskCount) * 100)}%` } })), `${e.doneCount} of ${e.taskCount} tasks done`) : null),
+    e.overdueCount ? h('span', { class: 'pill overdue' }, h('span', { class: 'lamp' }), `${e.overdueCount} late`) : null));
+}
+
+async function renderEvents() {
+  loading('events');
+  try {
+    const { upcoming, past } = await api('/events');
+    layout('events', [
+      h('div', { class: 'eyebrow' }, 'Cultivate Church'),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Events'), state.me.isAdmin ? h('a', { class: 'btn primary', href: '#/events/new' }, icon('plus', { size: 18, stroke: 2.2 }), 'New event') : null),
+      upcoming.length ? h('ul', { class: 'list' }, upcoming.map(eventCard)) : h('div', { class: 'empty' }, state.me.isAdmin ? 'No events coming up. Add one to keep its files, notes and tasks together.' : 'No events coming up.'),
+      past.length ? h('details', { class: 'past' }, h('summary', {}, `Past events · ${past.length}`), h('ul', { class: 'list' }, past.map(eventCard))) : null,
+    ]);
+  } catch (e) { hubError('events', e); }
+}
+
+async function renderEventForm(id) {
+  loading('events');
+  try {
+    if (!state.me.isAdmin) return renderEvents();
+    const existing = id ? (await api(`/events/${id}`)).event : null;
+    const f = {
+      title: h('input', { type: 'text', id: 'etitle', maxlength: 200, required: true, value: existing?.title || '', placeholder: 'Christmas Eve Service' }),
+      date: h('input', { type: 'date', id: 'edate', required: true, value: existing?.date || '' }),
+      time: h('input', { type: 'time', id: 'etime', value: existing?.time || '' }),
+      location: h('input', { type: 'text', id: 'eloc', maxlength: 200, value: existing?.location || '', placeholder: 'Main hall' }),
+      notes: h('textarea', { id: 'enotes', maxlength: 8000, placeholder: 'Anything everyone should know (optional)' }),
+    };
+    if (existing) f.notes.value = existing.notes || '';
+    const submit = h('button', { class: 'btn primary big', type: 'submit' }, existing ? 'Save changes' : 'Create event');
+    layout('events', [
+      backLink(existing ? `#/events/${id}` : '#/events', existing ? 'Event' : 'Events'),
+      h('h1', { class: 'task-h1' }, existing ? 'Edit event' : 'New event'),
+      h('form', { onsubmit: async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        const body = { title: f.title.value, date: f.date.value, time: f.time.value, location: f.location.value, notes: f.notes.value };
+        try {
+          if (existing) { await api(`/events/${id}`, { method: 'PATCH', body }); location.hash = `#/events/${id}`; }
+          else { const r = await api('/events', { method: 'POST', body }); location.hash = `#/events/${r.id}`; }
+          toast(existing ? 'Event saved' : 'Event created');
+        } catch (err) { toast(err.message); submit.disabled = false; }
+      } },
+        h('label', { class: 'field', for: 'etitle' }, h('span', {}, 'Event name')), f.title,
+        h('div', { class: 'two' }, h('div', {}, h('label', { class: 'field', for: 'edate' }, h('span', {}, 'Date')), f.date), h('div', {}, h('label', { class: 'field', for: 'etime' }, h('span', {}, 'Start time')), f.time)),
+        h('label', { class: 'field', for: 'eloc' }, h('span', {}, 'Where')), f.location,
+        h('label', { class: 'field', for: 'enotes' }, h('span', {}, 'Notes')), f.notes,
+        h('div', { style: { marginTop: '20px' } }, submit)),
+    ]);
+  } catch (e) { hubError('events', e); }
+}
+
+function fileSize(n) {
+  if (!n) return '';
+  return n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+function fileKind(a) {
+  if (a.kind === 'link') return 'Link';
+  const t = a.contentType || '';
+  if (t === 'application/pdf') return 'PDF';
+  if (t.startsWith('image/')) return 'Picture';
+  if (/sheet|excel|csv/.test(t)) return 'Spreadsheet';
+  if (/word|document|text/.test(t)) return 'Document';
+  if (/presentation|powerpoint/.test(t)) return 'Slides';
+  return 'File';
+}
+
+async function renderEvent(id) {
+  loading('events');
+  try {
+    const { event: e, tasks, assets, canEdit } = await api(`/events/${id}`);
+    const done = tasks.filter((t) => t.status === 'done').length;
+    const fileInput = h('input', { type: 'file', class: 'visually-hidden', id: 'upload', onchange: async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (file.size > 25 * 1024 * 1024) return toast('Files can be up to 25 MB.');
+      toast(`Uploading ${file.name}…`);
+      try {
+        const res = await fetch(`/api/events/${id}/files`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Upload failed');
+        toast('File added');
+        renderEvent(id);
+      } catch (err) { toast(err.message); }
+    } });
+    const linkForm = h('form', { class: 'link-form', hidden: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      try {
+        await api(`/events/${id}/links`, { method: 'POST', body: { url: linkForm.querySelector('[name=url]').value, name: linkForm.querySelector('[name=name]').value } });
+        toast('Link added');
+        renderEvent(id);
+      } catch (err) { toast(err.message); }
+    } },
+      h('label', { class: 'field', style: { marginTop: '12px' } }, h('span', {}, 'Link'), h('input', { type: 'url', name: 'url', required: true, placeholder: 'https://' })),
+      h('label', { class: 'field', style: { marginTop: '12px' } }, h('span', {}, 'Name (optional)'), h('input', { type: 'text', name: 'name', maxlength: 200, placeholder: 'Run sheet' })),
+      h('div', { class: 'row', style: { marginTop: '12px' } }, h('button', { class: 'btn primary', type: 'submit' }, 'Add link'), h('button', { class: 'btn plain', type: 'button', onclick: () => { linkForm.hidden = true; } }, 'Cancel')));
+
+    const notesView = h('p', { class: 'prose' }, e.notes || (canEdit ? 'No notes yet.' : 'No notes yet.'));
+    const notesEdit = h('textarea', { maxlength: 8000, hidden: true, 'aria-label': 'Event notes' });
+    notesEdit.value = e.notes || '';
+    const notesSave = h('div', { class: 'row', hidden: true, style: { marginTop: '10px' } },
+      h('button', { class: 'btn primary', onclick: async () => {
+        try { await api(`/events/${id}`, { method: 'PATCH', body: { notes: notesEdit.value } }); toast('Notes saved'); renderEvent(id); } catch (err) { toast(err.message); }
+      } }, 'Save notes'),
+      h('button', { class: 'btn plain', onclick: () => { notesEdit.hidden = true; notesSave.hidden = true; notesView.hidden = false; } }, 'Cancel'));
+
+    layout('events', [
+      backLink('#/events', 'Events'),
+      h('div', { class: 'eyebrow', style: { color: '#6b4400' } }, fmtYmd(e.date, { weekday: 'long', day: 'numeric', month: 'long' })),
+      h('div', { class: 'page-head' }, h('h1', {}, e.title),
+        canEdit ? h('a', { class: 'btn plain icon', href: `#/events/${id}/edit`, 'aria-label': 'Edit event' }, icon('edit')) : null),
+      h('div', { class: 'muted', style: { fontSize: '14px', marginTop: '6px' } }, [fmtTime(e.time), e.location].filter(Boolean).join(' · ') || ' '),
+      tasks.length ? h('div', { class: 'mini-progress big' }, h('span', { class: 'bar' }, h('span', { style: { width: `${Math.round((done / tasks.length) * 100)}%` } })), `${done} of ${tasks.length} tasks done`) : null,
+      h('div', { class: 'cols' },
+        h('div', {},
+          h('section', { class: 'card', style: { marginTop: '16px' } },
+            h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', { class: 'card-label' }, 'Files and links'),
+              h('div', { class: 'row' },
+                h('label', { class: 'btn small-btn', for: 'upload' }, icon('plus', { size: 16, stroke: 2.2 }), 'File'), fileInput,
+                h('button', { class: 'btn small-btn', type: 'button', onclick: () => { linkForm.hidden = false; linkForm.querySelector('input').focus(); } }, icon('link', { size: 16 }), 'Link'))),
+            linkForm,
+            assets.length ? h('ul', { class: 'plain' }, assets.map((a) => h('li', { class: 'asset' },
+              h('span', { class: 'asset-icon', 'aria-hidden': 'true' }, icon(a.kind === 'link' ? 'link' : 'file', { size: 18, color: '#0f4c80' })),
+              h('a', { class: 'asset-name', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, h('span', {}, a.name), h('span', { class: 'small muted' }, [fileKind(a), fileSize(a.size), a.addedBy, relDay(a.createdAt)].filter(Boolean).join(' · '))),
+              a.canDelete ? h('button', { class: 'btn plain icon', 'aria-label': `Remove ${a.name}`, onclick: async () => {
+                if (!window.confirm(`Remove ${a.name}?`)) return;
+                try { await api(`/assets/${a.id}`, { method: 'DELETE', body: {} }); renderEvent(id); } catch (err) { toast(err.message); }
+              } }, icon('trash', { size: 17 })) : null))) : h('p', { class: 'small muted' }, 'No files yet. Add the run sheet, rosters or anything else people need.')),
+          h('section', { class: 'card', style: { marginTop: '12px' } },
+            h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', { class: 'card-label' }, 'Notes'),
+              canEdit ? h('button', { class: 'btn small-btn', onclick: () => { notesView.hidden = true; notesEdit.hidden = false; notesSave.hidden = false; notesEdit.focus(); } }, icon('edit', { size: 15 }), 'Edit') : null),
+            notesView, notesEdit, notesSave,
+            e.notesAt ? h('div', { class: 'small muted', style: { marginTop: '8px' } }, `Edited by ${e.notesByName || 'someone'} · ${relDay(e.notesAt)}`) : null)),
+        h('section', { class: 'card', style: { marginTop: '16px' } },
+          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('div', { class: 'card-label' }, 'Tasks'),
+            canEdit ? h('a', { class: 'btn small-btn', href: `#/tasks/new?event=${id}` }, icon('plus', { size: 16, stroke: 2.2 }), 'Add task') : null),
+          tasks.length ? h('ul', { class: 'plain' }, tasks.map((t) => h('li', { class: 'event-task' },
+            personBadge(t.assignees[0]?.name, { size: 'md' }),
+            h('div', { style: { flex: 1, minWidth: 0 } }, h('a', { class: 'task-title', href: `#/tasks/${t.id}`, style: { fontSize: '15px' } }, t.title),
+              h('div', { class: 'small muted' }, `${t.assignees.map((a) => a.name).join(', ')} · ${t.status === 'done' ? 'done' : t.overdue ? 'was due ' + fmtYmd(t.due) : t.due ? 'due ' + fmtYmd(t.due) : 'no date'}`)),
+            statusPill(t)))) : h('p', { class: 'small muted' }, 'No tasks for this event yet.'))),
+      canEdit ? h('button', { class: 'btn plain', style: { marginTop: '24px' }, onclick: async () => {
+        if (!window.confirm(`Delete ${e.title}? Its files are removed too. Its tasks stay, without the event.`)) return;
+        try { await api(`/events/${id}`, { method: 'DELETE', body: {} }); toast('Event deleted'); location.hash = '#/events'; } catch (err) { toast(err.message); }
+      } }, icon('trash'), 'Delete event') : null,
+    ], { wide: true });
+  } catch (e) { hubError('events', e); }
+}
+
+// ----- Minutes -----
+
+// Circleback writes Markdown. Shown as plain text blocks (never as HTML).
+function markdownBlocks(md) {
+  const strip = (s) => s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`([^`]+)`/g, '$1');
+  const out = [];
+  let list = null;
+  for (const raw of String(md || '').split('\n')) {
+    const line = raw.trimEnd();
+    const bullet = /^\s*(?:[-*•]|\d+\.)\s+(.*)$/.exec(line);
+    if (bullet) {
+      if (!list) out.push((list = h('ul', { class: 'md-list' })));
+      list.append(h('li', {}, strip(bullet[1])));
+      continue;
+    }
+    list = null;
+    if (!line.trim()) continue;
+    const head = /^#{1,6}\s+(.*)$/.exec(line);
+    out.push(head ? h('h3', { class: 'md-h' }, strip(head[1])) : h('p', { class: 'prose' }, strip(line)));
+  }
+  return out;
+}
+function minutesWhen(m) {
+  return `${new Date(m.startedAt).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${m.durationMin ? ` · ${m.durationMin} min` : ''}`;
+}
+function attendeeFaces(list) {
+  const named = list.filter((a) => a.name || a.email);
+  return h('span', { class: 'faces' }, named.slice(0, 4).map((a) => personBadge(a.name || a.email)), named.length > 4 ? h('span', { class: 'badge sm more' }, `+${named.length - 4}`) : null);
+}
+
+async function renderMinutes() {
+  loading('minutes');
+  try {
+    const { minutes, connected } = await api('/minutes');
+    layout('minutes', [
+      h('div', { class: 'eyebrow' }, connected ? 'From Circleback' : 'Meeting minutes'),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Minutes')),
+      minutes.length ? h('ul', { class: 'list' }, minutes.map((m) => h('li', {}, h('a', { class: 'card minutes-card', href: `#/minutes/${m.id}` },
+        h('span', { class: 'person-name' }, m.title),
+        h('span', { class: 'small muted' }, minutesWhen(m)),
+        m.notes ? h('span', { class: 'preview' }, m.notes.replace(/[#*_`>\[\]]/g, '').replace(/\(http[^)]*\)/g, '').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 2).join(' ')) : null,
+        h('span', { class: 'row', style: { justifyContent: 'space-between', marginTop: '6px' } }, attendeeFaces(m.attendees), m.itemCount ? h('span', { class: 'small', style: { fontWeight: 600 } }, plural(m.itemCount, 'action item')) : null)))))
+        : h('div', { class: 'empty' },
+          h('p', {}, connected ? 'No meetings yet. After your next meeting with Circleback, the notes and action items appear here.' : 'Minutes aren’t connected yet.'),
+          !connected && state.me.isAdmin ? h('a', { class: 'btn', href: '#/settings' }, 'How to connect Circleback') : null),
+    ]);
+  } catch (e) { hubError('minutes', e); }
+}
+
+async function renderMinute(id) {
+  loading('minutes');
+  try {
+    const { minutes: m, canMakeTasks, leaders } = await api(`/minutes/${id}`);
+    const guessLeader = (item) => {
+      const n = (item.assigneeName || '').toLowerCase();
+      if (!n) return null;
+      return leaders.find((l) => {
+        const ln = l.name.replace(/^Ps /, '').toLowerCase();
+        return n === ln || n.split(/\s+/)[0] === ln.split(/\s+/)[0];
+      }) || null;
+    };
+    const itemRow = (it) => {
+      const li = h('li', { class: 'action-item' });
+      const draw = () => {
+        const who = it.assigneeName || it.assigneeEmail;
+        li.replaceChildren(...[
+          h('div', { style: { flex: '1 1 200px', minWidth: 0 } },
+            h('div', { style: { fontWeight: 600, fontSize: '15px' } }, it.title),
+            it.description ? h('div', { class: 'small muted', style: { marginTop: '3px' } }, it.description) : null,
+            who ? h('div', { class: 'with', style: { marginTop: '8px' } }, personBadge(who), who) : null),
+          it.taskId ? h('a', { class: 'pill done', href: `#/tasks/${it.taskId}` }, h('span', { class: 'lamp' }), 'Task created')
+            : canMakeTasks ? h('button', { class: 'btn small-btn', onclick: () => openForm() }, icon('plus', { size: 16, stroke: 2.2 }), 'Make task') : null].filter(Boolean));
+      };
+      const openForm = () => {
+        const guess = guessLeader(it);
+        const sel = h('select', { 'aria-label': 'Assign to' }, h('option', { value: '' }, 'Choose a leader'), leaders.map((l) => h('option', { value: l.personId, selected: guess?.personId === l.personId ? true : null }, l.name)));
+        const due = h('input', { type: 'date', 'aria-label': 'Due date', min: ymdToday() });
+        li.replaceChildren(h('form', { class: 'make-task', onsubmit: async (e) => {
+          e.preventDefault();
+          if (!sel.value) return toast('Choose who it’s for.');
+          try {
+            const r = await api(`/minutes/${id}/items/${it.id}/task`, { method: 'POST', body: { assignees: [sel.value], due: due.value || null } });
+            it.taskId = r.taskId;
+            toast('Task created');
+            draw();
+          } catch (err) { toast(err.message); }
+        } },
+          h('div', { style: { fontWeight: 600, fontSize: '15px' } }, it.title),
+          h('div', { class: 'two', style: { marginTop: '10px' } }, sel, due),
+          h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn primary', type: 'submit' }, 'Create task'), h('button', { class: 'btn plain', type: 'button', onclick: draw }, 'Cancel'))));
+      };
+      draw();
+      return li;
+    };
+    layout('minutes', [
+      backLink('#/minutes', 'Minutes'),
+      h('h1', { class: 'task-h1' }, m.title),
+      h('div', { class: 'row', style: { marginTop: '10px', flexWrap: 'wrap', gap: '12px' } }, attendeeFaces(m.attendees), h('span', { class: 'small muted' }, minutesWhen(m)), h('span', { class: 'chip' }, 'Made by Circleback')),
+      h('div', { class: 'cols' },
+        h('section', { class: 'card', style: { marginTop: '16px' } }, h('div', { class: 'card-label' }, 'Summary'), m.notes ? markdownBlocks(m.notes) : h('p', { class: 'small muted' }, 'No summary.')),
+        h('section', { class: 'card', style: { marginTop: '16px' } },
+          h('div', { class: 'card-label' }, 'Action items'),
+          m.items.length ? h('ul', { class: 'plain' }, m.items.map(itemRow)) : h('p', { class: 'small muted' }, 'No action items.'),
+          m.attendees.length ? [h('div', { class: 'card-label', style: { marginTop: '18px' } }, 'Attendees'), h('p', { class: 'small', style: { lineHeight: '20px' } }, m.attendees.map((a) => a.name || a.email).filter(Boolean).join(', '))] : null)),
+    ], { wide: true });
+  } catch (e) { hubError('minutes', e); }
+}
+
 // ---------- router ----------
 
 async function route() {
@@ -605,14 +1314,30 @@ async function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean);
-  if (!parts.length) return renderWeek();
+  if (!parts.length) return renderHome();
+  if (parts[0] === 'care') return renderWeek();
+  if (parts[0] === 'tasks') {
+    if (parts[1] === 'new') return renderNewTask(params);
+    if (parts[1] === 'team') return state.me.isAdmin ? renderTeam() : renderTasks();
+    if (parts[1] && parts[2] === 'propose') return renderPropose(parts[1]);
+    if (parts[1] && parts[2] === 'nudge') return renderNudge(parts[1]);
+    if (parts[1]) return renderTask(parts[1]);
+    return renderTasks(params.get('show'));
+  }
+  if (parts[0] === 'events') {
+    if (parts[1] === 'new') return renderEventForm();
+    if (parts[1] && parts[2] === 'edit') return renderEventForm(parts[1]);
+    if (parts[1]) return renderEvent(parts[1]);
+    return renderEvents();
+  }
+  if (parts[0] === 'minutes') return parts[1] ? renderMinute(parts[1]) : renderMinutes();
   if (parts[0] === 'people') return renderPeople(parts[1] === 'all');
   if (parts[0] === 'p' && parts[1]) return renderProfile(parts[1]);
   if (parts[0] === 'log' && parts[1]) return renderLog(parts[1], params.get('method'));
   if (parts[0] === 'saved' && parts[1]) return renderSaved(parts[1], params);
   if (parts[0] === 'overview') return state.me.isAdmin ? renderOverview() : renderWeek();
   if (parts[0] === 'settings') return renderSettings();
-  return renderWeek();
+  return renderHome();
 }
 
 async function claimPair() {
@@ -642,7 +1367,9 @@ async function start() {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Could not reach Planning Center.');
     state.me = await res.json();
     state.config = await (await fetch('/api/config')).json();
-    if (location.search) history.replaceState(null, '', '/' + location.hash);
+    // A notification may open a plain path like /tasks/3: turn it into the app's # route.
+    if (location.pathname !== '/' && !location.hash) history.replaceState(null, '', '/#' + location.pathname);
+    else if (location.search) history.replaceState(null, '', '/' + location.hash);
     window.addEventListener('hashchange', route);
     route();
   } catch (e) {

@@ -62,3 +62,19 @@ Settings that aren't secret (`APP_URL`, `EMAIL_FROM`, `VAPID_SUBJECT`) are in
 
 The Planning Center developer app's redirect URI must be
 `<app address>/auth/callback`.
+
+## Tasks, events and minutes
+
+These live in the hub's own Cloudflare database (D1), not in Planning Center.
+Event files and nightly backups (kept 30 days) are in Cloudflare R2.
+The deploy workflow creates both and applies `migrations/`. It needs the
+Cloudflare API token to have **D1: Edit** and **Workers R2 Storage: Edit**, and R2
+turned on in the Cloudflare dashboard. Without them it deploys without these features.
+
+- Only the pastor creates tasks and events, approves date changes, sends nudges
+  and turns meeting action items into tasks. Leaders update status, propose new
+  dates and add files and links to events.
+- Tuesday 9am: each leader's open tasks due in the next 7 days (push + email).
+- Minutes: Circleback posts each meeting to `/api/hooks/circleback`, signed with
+  HMAC-SHA256. Save Circleback's signing secret as the GitHub secret `CIRCLEBACK_SECRET`.
+  Summary, attendees and action items are kept; transcripts and recordings are not.

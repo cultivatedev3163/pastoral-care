@@ -92,3 +92,26 @@ export async function pushToPerson(env, cfg, personId) {
   }
   return sent;
 }
+
+// Messages with their own words (a nudge, a new task, a date decision).
+// The push still carries nothing: the message waits in KV and the phone
+// picks it up from /api/push/summary when the push arrives.
+// KV: pushmsg:<personId> -> [{ title, body, url, at }, ...]
+export async function queuePush(env, cfg, personId, msg) {
+  await ensureVapid(env, cfg);
+  const key = `pushmsg:${personId}`;
+  const list = JSON.parse((await env.CARE_KV.get(key)) || '[]');
+  list.push({ title: String(msg.title).slice(0, 120), body: String(msg.body || '').slice(0, 400), url: msg.url || '/', tag: msg.tag || 'hub-' + Date.now(), at: new Date().toISOString() });
+  await env.CARE_KV.put(key, JSON.stringify(list.slice(-10)), { expirationTtl: 3 * 86400 });
+  return pushToPerson(env, cfg, personId);
+}
+
+export async function takeQueuedPush(env, personId) {
+  const key = `pushmsg:${personId}`;
+  const list = JSON.parse((await env.CARE_KV.get(key)) || '[]');
+  const next = list.shift();
+  if (!next) return null;
+  if (list.length) await env.CARE_KV.put(key, JSON.stringify(list), { expirationTtl: 3 * 86400 });
+  else await env.CARE_KV.delete(key);
+  return next;
+}

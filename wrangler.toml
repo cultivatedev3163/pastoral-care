@@ -9,10 +9,11 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/auth/*"]
 
-# Monday 5pm Melbourne is 06:00 UTC in summer time and 07:00 UTC in winter.
-# Both run; the job only sends on the one that is 5pm in Melbourne.
+# Monday 5pm Melbourne (care reminder) is 06:00 UTC in summer time and 07:00 UTC in winter.
+# Tuesday 9am Melbourne (task reminder) is 22:00 or 23:00 UTC on Monday.
+# Each job only sends on the run that matches local time. 16:30 UTC daily is the backup.
 [triggers]
-crons = ["0 6 * * 1", "0 7 * * 1"]
+crons = ["0 6 * * 1", "0 7 * * 1", "0 22 * * 1", "0 23 * * 1", "30 16 * * *"]
 
 # Login sessions, Planning Center tokens, push subscriptions and thank-you hearts.
 # No names, notes or statuses are stored here.
@@ -20,6 +21,22 @@ crons = ["0 6 * * 1", "0 7 * * 1"]
 [[kv_namespaces]]
 binding = "CARE_KV"
 id = "9ecdffaac6304c1f9246e9d5d35cf2bd"
+
+# >>> D1
+# Tasks, events and meeting minutes. Created and migrated by the deploy workflow.
+[[d1_databases]]
+binding = "DB"
+database_name = "church-hub"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+# <<< D1
+
+# >>> R2
+# Event files and the nightly database backups. Created by the deploy workflow.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "church-hub-files"
+# <<< R2
 
 [observability]
 enabled = true
@@ -42,10 +59,9 @@ FIELD_FLAG = "1162653"
 LEADERS = '{"Ps Daniel":117902439,"Michiko":132909069,"Catie":168209178,"Nathan":117953207,"Greg":145568768,"Iona":162494097}'
 EMAIL_FROM = ""
 # Contact address push services can use, e.g. "mailto:office@yourchurch.org".
-# Contact address push services can use, e.g. "mailto:office@yourchurch.org".
 VAPID_SUBJECT = ""
 
 # Secrets (set with `npx wrangler secret put NAME`, never committed):
-#   PCO_CLIENT_ID, PCO_CLIENT_SECRET, RESEND_API_KEY
+#   PCO_CLIENT_ID, PCO_CLIENT_SECRET, RESEND_API_KEY, CIRCLEBACK_SECRET
 # These are copied from GitHub secrets on each deploy (see .github/workflows/deploy.yml).
 # Push keys are made automatically on first use; set VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY only to override.

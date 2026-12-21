@@ -2,7 +2,9 @@ import { accessTokenFor, claimPair, currentSession, finishLogin, logout, startLo
 import { formatNote, loadRoster, overview, shapeContacts, weekSummary, withWeek } from './care.js';
 import { getConfig, METHODS, STATUSES, STEP_KEYS } from './config.js';
 import { Pco, PcoError } from './pco.js';
-import { ensureVapid, removeSubscription, saveSubscription } from './push.js';
+import { circlebackHook, HubError, hubApi } from './hub.js';
+import { runBackup, runTaskReminder } from './jobs.js';
+import { ensureVapid, removeSubscription, saveSubscription, takeQueuedPush } from './push.js';
 import { runWeekly, sendTest } from './weekly.js';
 
 const json = (data, status = 200) =>
@@ -28,7 +30,7 @@ export default {
       if (url.pathname.startsWith('/api/')) return await api(request, env, cfg, url);
       return env.ASSETS.fetch(request);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError || e instanceof HubError) return json({ error: e.message }, e.status);
       if (e instanceof PcoError) {
         if (e.status === 401) return json({ error: 'Please sign in again.', signin: true }, 401);
         if (e.status === 403)
@@ -43,8 +45,13 @@ export default {
   async scheduled(event, env, ctx) {
     const cfg = await ensureVapid(env, getConfig(env));
     if (!cfg.appUrl) cfg.appUrl = (await env.CARE_KV.get('origin')) || '';
-    const result = await runWeekly(env, cfg, { now: new Date(event.scheduledTime) });
-    console.log('weekly', JSON.stringify(result));
+    const now = new Date(event.scheduledTime);
+    if (event.cron === '30 16 * * *') {
+      console.log('backup', JSON.stringify(await runBackup(env, cfg, { now })));
+      return;
+    }
+    console.log('weekly', JSON.stringify(await runWeekly(env, cfg, { now })));
+    console.log('tasks', JSON.stringify(await runTaskReminder(env, cfg, { now })));
   },
 };
 
@@ -56,11 +63,18 @@ async function api(request, env, cfg, url) {
     return json({ adminName: cfg.adminName, methods: METHODS, statuses: STATUSES, contactDays: cfg.contactDays });
   }
 
+  // Circleback posts finished meetings here; it proves who it is with a signature.
+  if (path === '/hooks/circleback' && method === 'POST') return circlebackHook(request, env);
+
   // State-changing requests must be same-origin JSON (blocks cross-site form posts).
+  // File uploads send the raw file instead, so they must carry a matching Origin.
+  const isUpload = method === 'POST' && /^\/events\/\d+\/files$/.test(path);
   if (method !== 'GET') {
     const origin = request.headers.get('Origin');
     if (origin && origin !== url.origin) throw new HttpError(403, 'Bad origin');
-    if (!(request.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON only');
+    if (isUpload) {
+      if (origin !== url.origin) throw new HttpError(403, 'Bad origin');
+    } else if (!(request.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON only');
   }
   if (path === '/logout' && method === 'POST') return logout(request, env);
   if (path === '/pair' && method === 'POST') return claimPair(request, env);
@@ -76,7 +90,7 @@ async function api(request, env, cfg, url) {
     leaderOption: cfg.leaderByPerson[session.personId] || null,
   };
   const pco = new Pco(cfg, token);
-  const body = method === 'GET' ? null : await request.json().catch(() => ({}));
+  const body = method === 'GET' || isUpload ? null : await request.json().catch(() => ({}));
   const requireAdmin = () => {
     if (!me.isAdmin) throw new HttpError(403, `Only ${cfg.adminName} can do that.`);
   };
@@ -141,6 +155,8 @@ async function api(request, env, cfg, url) {
     return json({ ok: true });
   }
   if (path === '/push/summary' && method === 'GET') {
+    const queued = await takeQueuedPush(env, me.personId);
+    if (queued) return json(queued);
     if (!me.leaderOption) return json({ title: 'Cultivate Church Hub', body: 'Open the app to see this week.' });
     const people = withWeek(await loadRoster(pco, cfg, { leaderOption: me.leaderOption }), cfg);
     const s = weekSummary(people);
@@ -158,12 +174,26 @@ async function api(request, env, cfg, url) {
     return json(await runWeekly(env, cfg, { force: true, dryRun: body?.send !== true }));
   }
 
+  if (path === '/admin/task-reminder' && method === 'POST') {
+    requireAdmin();
+    if (!cfg.appUrl) cfg.appUrl = url.origin;
+    return json(await runTaskReminder(env, cfg, { force: true, dryRun: body?.send !== true }));
+  }
+
+  if (path === '/admin/backup' && method === 'POST') {
+    requireAdmin();
+    return json(await runBackup(env, cfg));
+  }
+
   if (path === '/admin/test-reminder' && method === 'POST') {
     requireAdmin();
     await ensureVapid(env, cfg);
     if (!cfg.appUrl) cfg.appUrl = url.origin;
     return json(await sendTest(env, cfg, pco, me.personId));
   }
+
+  const hub = await hubApi({ request, env, cfg, me, body, url, path, method, pco });
+  if (hub) return hub;
 
   const m = /^\/person\/(\d+)(?:\/(contact|flag|status|step))?$/.exec(path);
   if (m) {

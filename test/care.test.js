@@ -51,6 +51,7 @@ test('due and reached follow a two-week rhythm', () => {
     person('e', [c('2026-12-16T00:00:00Z')], 'Needs Care'), // needs care -> always due
     person('f', [c('2026-12-22T00:00:00Z', { noAnswer: true }), c('2026-12-02T00:00:00Z')]), // tried this week -> reached
     person('g', [c('2026-12-15T00:00:00Z', { noAnswer: true }), c('2026-12-02T00:00:00Z')]), // only a failed try last week -> due
+    person('h', [c('2026-12-18T13:00:00Z', { loggedAt: '2026-12-22T06:00:00Z' }), c('2026-11-20T00:00:00Z')]), // logged this week, dated last Saturday -> due + reached
   ], cfg, now);
   const by = Object.fromEntries(people.map((p) => [p.id, p]));
   assert.equal(by.a.due, true);
@@ -60,7 +61,8 @@ test('due and reached follow a two-week rhythm', () => {
   assert.equal(by.e.due, true);
   assert.equal(by.f.reached, true);
   assert.equal(by.g.due, true);
-  assert.deepEqual(weekSummary(people), { due: 6, reached: 2, toGo: 4 });
+  assert.equal(by.h.due && by.h.reached, true);
+  assert.deepEqual(weekSummary(people), { due: 7, reached: 3, toGo: 4 });
 });
 
 test('overview lists leaders and attention', () => {

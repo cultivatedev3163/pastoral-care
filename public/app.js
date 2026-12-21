@@ -403,7 +403,7 @@ async function renderLog(id, preset) {
         const when = dateIn.value === todayStr ? new Date() : new Date(y, m - 1, d, 12);
         await api(`/person/${id}/contact`, { method: 'POST', body: { method, noAnswer, note: noteIn.value, date: when.toISOString(), flag } });
         sessionStorage.removeItem('pending');
-        location.hash = `#/saved/${id}?method=${method}&name=${encodeURIComponent(p.firstName)}${noAnswer ? '&na=1' : ''}`;
+        location.hash = `#/saved/${id}?method=${method}&d=${dateIn.value}&name=${encodeURIComponent(p.firstName)}${noAnswer ? '&na=1' : ''}`;
       } catch (err) {
         toast(err.message);
         save.disabled = false;
@@ -430,6 +430,11 @@ const ENCOURAGE = [
   (n) => [`Another step of `, h('em', {}, 'care'), ` for ${n}.`],
 ];
 
+function savedDate(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date();
+}
+
 async function renderSaved(id, params) {
   const name = params.get('name') || 'They';
   const method = params.get('method');
@@ -443,7 +448,7 @@ async function renderSaved(id, params) {
     h('div', { class: 'bloom' }, h('div', { class: 'tick' }, icon('check', { size: 36, stroke: 2.6, color: '#fff' }))),
     h('div', { class: 'eyebrow', style: { marginTop: '22px' } }, 'Contact logged'),
     h('h1', { style: { fontSize: '30px', maxWidth: '320px' } }, line),
-    h('p', { class: 'muted small' }, `${METHOD_LABEL[method] || ''} · ${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}`),
+    h('p', { class: 'muted small' }, `${METHOD_LABEL[method] || ''} · ${savedDate(params.get('d')).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}`),
     s.due ? h('div', { class: 'card row', style: { marginTop: '18px', textAlign: 'left', width: '100%', maxWidth: '420px', gap: '16px' } },
       ring(s.reached, s.due, { large: true }),
       h('div', {}, h('div', { style: { fontWeight: 600 } }, s.reached * 2 >= s.due ? 'Halfway there' : 'Good start'), h('div', { class: 'small muted' }, `${s.reached} of your ${s.due} people reached this week. ${s.toGo} to go.`))) : null,

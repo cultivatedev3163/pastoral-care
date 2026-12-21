@@ -86,6 +86,7 @@ export function shapeContacts(notes, cfg) {
       return {
         id: n.id,
         date: n.date,
+        loggedAt: n.createdAt || n.date,
         method: parsed.method,
         noAnswer: parsed.noAnswer,
         note: parsed.body,
@@ -105,8 +106,11 @@ export function withWeek(roster, cfg, now = new Date()) {
   const start = weekStart(now, cfg.timezone);
   const dueBefore = new Date(start.getTime() - Math.max(0, cfg.contactDays - 7) * DAY);
   return roster.map((p) => {
-    const before = p.contacts.filter((c) => new Date(c.date) < start);
-    const thisWeek = p.contacts.filter((c) => new Date(c.date) >= start);
+    // A contact belongs to this week if it was logged this week, even when the
+    // leader dated it a few days earlier. That keeps the weekly list steady.
+    const isThisWeek = (c) => new Date(c.loggedAt || c.date) >= start || new Date(c.date) >= start;
+    const before = p.contacts.filter((c) => !isThisWeek(c));
+    const thisWeek = p.contacts.filter(isThisWeek);
     const lastSuccess = before.find((c) => !c.noAnswer) || null;
     const last = p.contacts.find((c) => !c.noAnswer) || null;
     const needs = NEEDS.has(String(p.status || '').toLowerCase());
@@ -140,7 +144,7 @@ export function overview(people, cfg, now = new Date()) {
     for (const p of mine) {
       for (const c of p.contacts) {
         if (!lastLogged || new Date(c.date) > new Date(lastLogged)) lastLogged = c.date;
-        if (new Date(c.date) >= start) {
+        if (new Date(c.loggedAt || c.date) >= start || new Date(c.date) >= start) {
           contactsThisWeek++;
           methods[c.method] = (methods[c.method] || 0) + 1;
         }

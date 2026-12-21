@@ -1,0 +1,51 @@
+name = "pastoral-care"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# The web app (HTML, CSS, JS) is served from /public.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*"]
+
+# Monday 5pm Melbourne is 06:00 UTC in summer time and 07:00 UTC in winter.
+# Both run; the job only sends on the one that is 5pm in Melbourne.
+[triggers]
+crons = ["0 6 * * 1", "0 7 * * 1"]
+
+# Login sessions, Planning Center tokens, push subscriptions and thank-you hearts.
+# No names, notes or statuses are stored here.
+# Replace the id after running: npx wrangler kv namespace create CARE_KV
+[[kv_namespaces]]
+binding = "CARE_KV"
+id = "REPLACE_WITH_KV_ID"
+
+[observability]
+enabled = true
+
+[vars]
+APP_URL = ""
+TIMEZONE = "Australia/Melbourne"
+CONTACT_DAYS = "14"
+ADMIN_NAME = "Daniel"
+ADMIN_PERSON_ID = "117902439"
+NOTE_CATEGORY_ID = "326407"
+FIELD_CARE_LEADER = "1162647"
+FIELD_CARE_STATUS = "1162648"
+FIELD_FAITH = "1162649"
+FIELD_BAPTISED = "1162650"
+FIELD_SERVING = "1162651"
+FIELD_SMALL_GROUP = "1162652"
+FIELD_FLAG = "1162653"
+# "Care Leader" dropdown option -> that leader's Planning Center person id.
+LEADERS = '{"Ps Daniel":117902439,"Michiko":132909069,"Catie":168209178,"Nathan":117953207,"Greg":145568768,"Iona":162494097}'
+EMAIL_FROM = ""
+# Contact address push services can use, e.g. "mailto:office@yourchurch.org".
+# Contact address push services can use, e.g. "mailto:office@yourchurch.org".
+VAPID_SUBJECT = ""
+
+# Secrets (set with `npx wrangler secret put NAME`, never committed):
+#   PCO_CLIENT_ID, PCO_CLIENT_SECRET, RESEND_API_KEY
+# These are copied from GitHub secrets on each deploy (see .github/workflows/deploy.yml).
+# Push keys are made automatically on first use; set VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY only to override.

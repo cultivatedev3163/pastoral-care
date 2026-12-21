@@ -1,0 +1,14 @@
+{
+  "name": "pastoral-care",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "vapid": "node scripts/vapid-keys.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

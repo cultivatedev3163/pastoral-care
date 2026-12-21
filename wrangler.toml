@@ -16,16 +16,16 @@ crons = ["0 6 * * 1", "0 7 * * 1"]
 
 # Login sessions, Planning Center tokens, push subscriptions and thank-you hearts.
 # No names, notes or statuses are stored here.
-# Replace the id after running: npx wrangler kv namespace create CARE_KV
+# Created automatically on the first deploy.
 [[kv_namespaces]]
 binding = "CARE_KV"
-id = "REPLACE_WITH_KV_ID"
+id = "9ecdffaac6304c1f9246e9d5d35cf2bd"
 
 [observability]
 enabled = true
 
 [vars]
-APP_URL = ""
+APP_URL = "https://pastoral-care.square-limit-049f.workers.dev"
 TIMEZONE = "Australia/Melbourne"
 CONTACT_DAYS = "14"
 ADMIN_NAME = "Daniel"

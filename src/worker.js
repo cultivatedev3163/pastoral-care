@@ -1,4 +1,4 @@
-import { accessTokenFor, currentSession, finishLogin, logout, startLogin } from './auth.js';
+import { accessTokenFor, claimPair, currentSession, finishLogin, logout, startLogin } from './auth.js';
 import { formatNote, loadRoster, overview, shapeContacts, weekSummary, withWeek } from './care.js';
 import { getConfig, METHODS, STATUSES, STEP_KEYS } from './config.js';
 import { Pco, PcoError } from './pco.js';
@@ -63,6 +63,7 @@ async function api(request, env, cfg, url) {
     if (!(request.headers.get('Content-Type') || '').includes('application/json')) throw new HttpError(415, 'JSON only');
   }
   if (path === '/logout' && method === 'POST') return logout(request, env);
+  if (path === '/pair' && method === 'POST') return claimPair(request, env);
 
   const session = await currentSession(request, env);
   if (!session) return json({ error: 'Please sign in.', signin: true }, 401);

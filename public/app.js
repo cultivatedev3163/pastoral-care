@@ -226,7 +226,11 @@ function renderSignIn() {
       h('p', { class: 'muted', style: { maxWidth: '290px', lineHeight: '23px', margin: '16px 0 0' } }, 'Sign in with your Planning Center account to see the people in your care this week.'),
       params.get('error') ? h('p', { role: 'alert', style: { color: 'var(--accent)' } }, "Sign-in didn't finish. Please try again.") : null),
     h('div', { class: 'foot' },
-      h('a', { class: 'btn primary big', href: '/auth/login' }, 'Sign in with Planning Center'),
+      h('a', { class: 'btn primary big', href: '/auth/login', onclick: (e) => {
+        const pair = crypto.getRandomValues(new Uint8Array(16)).reduce((t, b) => t + b.toString(16).padStart(2, '0'), '');
+        localStorage.setItem('pair', pair);
+        e.currentTarget.href = '/auth/login?pair=' + pair;
+      } }, 'Sign in with Planning Center'),
       h('div', { class: 'well row', style: { alignItems: 'flex-start', gap: '12px' } }, icon('lock', { size: 20 }), h('div', { class: 'small muted' }, 'Names, statuses and notes stay in Planning Center. This app only shows and updates them.')),
       h('div', { class: 'small muted', style: { textAlign: 'center' } }, 'No Planning Center login? Ask Daniel.'))));
 }
@@ -611,11 +615,30 @@ async function route() {
   return renderWeek();
 }
 
+async function claimPair() {
+  const pair = localStorage.getItem('pair');
+  if (!pair) return false;
+  const r = await fetch('/api/pair', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pair }) }).catch(() => null);
+  if (r && r.ok) { localStorage.removeItem('pair'); return true; }
+  return false;
+}
+
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   try {
-    const res = await fetch('/api/me', { credentials: 'same-origin' });
-    if (res.status === 401) return renderSignIn();
+    let res = await fetch('/api/me', { credentials: 'same-origin' });
+    if (res.status === 401 && (await claimPair())) res = await fetch('/api/me', { credentials: 'same-origin' });
+    if (res.status === 401) {
+      renderSignIn();
+      // Back from signing in (iOS may have finished it in another view): pick it up.
+      const retry = async () => {
+        if (document.visibilityState !== 'visible' || state.me) return;
+        if (await claimPair()) location.reload();
+      };
+      document.addEventListener('visibilitychange', retry);
+      window.addEventListener('focus', retry);
+      return;
+    }
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Could not reach Planning Center.');
     state.me = await res.json();
     state.config = await (await fetch('/api/config')).json();

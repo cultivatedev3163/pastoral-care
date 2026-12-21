@@ -35,7 +35,10 @@ function redirectUri(cfg, request) {
 
 export async function startLogin(request, env, cfg) {
   const state = randomId(16);
-  await env.CARE_KV.put(`state:${state}`, '1', { expirationTtl: 600 });
+  // `pair` lets the home-screen app pick up the sign-in even if iOS finishes
+  // the Planning Center step in a separate browser view.
+  const pair = (new URL(request.url).searchParams.get('pair') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  await env.CARE_KV.put(`state:${state}`, pair || '1', { expirationTtl: 600 });
   const url = new URL(`${cfg.pcoBase}/oauth/authorize`);
   url.searchParams.set('client_id', cfg.clientId);
   url.searchParams.set('redirect_uri', redirectUri(cfg, request));
@@ -53,7 +56,10 @@ export async function finishLogin(request, env, cfg) {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const cookieState = readCookie(request, 'care_state');
-  if (!code || !state || state !== cookieState || !(await env.CARE_KV.get(`state:${state}`))) {
+  const stateVal = state ? await env.CARE_KV.get(`state:${state}`) : null;
+  // The state cookie can be missing when iOS hands the sign-in to another browser view;
+  // the one-time state stored in KV still guards against forged callbacks.
+  if (!code || !state || !stateVal || (cookieState && state !== cookieState)) {
     return Response.redirect(`${new URL(request.url).origin}/?error=signin`, 302);
   }
   await env.CARE_KV.delete(`state:${state}`);
@@ -73,6 +79,7 @@ export async function finishLogin(request, env, cfg) {
   await env.CARE_KV.put(`sess:${sid}`, JSON.stringify({ personId, created: Date.now() }), {
     expirationTtl: SESSION_DAYS * 86400,
   });
+  if (stateVal && stateVal !== '1') await env.CARE_KV.put(`pair:${stateVal}`, sid, { expirationTtl: 900 });
   const headers = new Headers({ Location: '/' });
   headers.append('Set-Cookie', cookie(COOKIE, sid, SESSION_DAYS * 86400));
   headers.append('Set-Cookie', cookie('care_state', '', 0));
@@ -132,4 +139,16 @@ export async function accessTokenFor(env, cfg, personId) {
     }
   }
   return tokens.access;
+}
+
+// The home-screen app swaps its pairing code for the session made at sign-in.
+export async function claimPair(request, env) {
+  const { pair } = await request.json().catch(() => ({}));
+  const key = `pair:${String(pair || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)}`;
+  const sid = pair ? await env.CARE_KV.get(key) : null;
+  if (!sid) return new Response(JSON.stringify({ ok: false }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+  await env.CARE_KV.delete(key);
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: { 'Content-Type': 'application/json', 'Set-Cookie': cookie(COOKIE, sid, SESSION_DAYS * 86400) },
+  });
 }

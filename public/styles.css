@@ -35,7 +35,7 @@ h1 em, h2 em { font-style: normal; color: var(--accent); }
 /* Layout */
 .shell { display: flex; min-height: 100vh; min-height: 100dvh; }
 .side { display: none; }
-main { flex: 1; min-width: 0; padding: 32px 20px calc(66px + max(12px, env(safe-area-inset-bottom))); max-width: 760px; margin: 0 auto; width: 100%; }
+main { flex: 1; min-width: 0; padding: calc(20px + env(safe-area-inset-top)) 20px calc(66px + max(12px, env(safe-area-inset-bottom))); max-width: 760px; margin: 0 auto; width: 100%; }
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; }
 .page-head h1 { font-size: 32px; line-height: 1.1; }
 
@@ -192,7 +192,7 @@ table.leaders tbody th { text-transform: none; letter-spacing: 0; font-size: 14p
 .loading { padding: 60px 0; text-align: center; color: var(--muted); }
 
 /* Sign in */
-.signin { max-width: 420px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 28px 20px; }
+.signin { max-width: 420px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: calc(28px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
 .signin .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .signin .hero img { width: 112px; height: 112px; }
 .signin h1 { font-size: 38px; line-height: 1.05; margin-top: 8px; }

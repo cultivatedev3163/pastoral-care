@@ -89,3 +89,25 @@ ${url ? `<p style="margin:24px 0"><a href="${esc(url)}" style="display:inline-bl
   const text = `Hi ${first}, here's who to reach this week:\n\n${due.map((p) => `- ${p.name} (${lastLine(p)}${p.status ? ', ' + p.status : ''})`).join('\n')}\n\n${url}`;
   return { from: cfg.emailFrom, to: [leader.email], subject: `${due.length} ${due.length === 1 ? 'person' : 'people'} to reach this week`, html, text };
 }
+
+// Sends the Monday email and push to one person only (the pastor), to check the setup.
+export async function sendTest(env, cfg, pco, personId) {
+  const people = withWeek(await loadRoster(pco, cfg), cfg);
+  const option = cfg.leaderByPerson[personId];
+  const due = people.filter((p) => p.leader === option && p.due).sort(byPriority);
+  const me = await pco.person(personId);
+  const result = { email: null, push: await pushToPerson(env, cfg, personId), due: due.length };
+  if (!cfg.resendKey || !cfg.emailFrom) result.email = 'Email is not set up yet (needs RESEND_API_KEY and EMAIL_FROM).';
+  else if (!me.email) result.email = 'No email address on your Planning Center profile.';
+  else {
+    const msg = buildEmail(cfg, me, due.length ? due : []);
+    msg.subject = '[Test] ' + msg.subject;
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.resendKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(msg),
+    });
+    result.email = res.ok ? `Sent to ${me.email}` : `Resend ${res.status}: ${(await res.text()).slice(0, 200)}`;
+  }
+  return result;
+}

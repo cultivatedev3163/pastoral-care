@@ -3,7 +3,7 @@ import { formatNote, loadRoster, overview, shapeContacts, weekSummary, withWeek 
 import { getConfig, METHODS, STATUSES, STEP_KEYS } from './config.js';
 import { Pco, PcoError } from './pco.js';
 import { ensureVapid, removeSubscription, saveSubscription } from './push.js';
-import { runWeekly } from './weekly.js';
+import { runWeekly, sendTest } from './weekly.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -155,6 +155,13 @@ async function api(request, env, cfg, url) {
     await ensureVapid(env, cfg);
     if (!cfg.appUrl) cfg.appUrl = url.origin;
     return json(await runWeekly(env, cfg, { force: true, dryRun: body?.send !== true }));
+  }
+
+  if (path === '/admin/test-reminder' && method === 'POST') {
+    requireAdmin();
+    await ensureVapid(env, cfg);
+    if (!cfg.appUrl) cfg.appUrl = url.origin;
+    return json(await sendTest(env, cfg, pco, me.personId));
   }
 
   const m = /^\/person\/(\d+)(?:\/(contact|flag|status|step))?$/.exec(path);

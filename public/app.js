@@ -308,8 +308,9 @@ async function renderProfile(id) {
       const inner = [h('span', { class: 'circle' }, p.steps[k] ? icon('check', { size: 22, stroke: 2.4, color: '#fff' }) : null), label];
       if (!p.canEdit) return h('div', { class: 'step' + (p.steps[k] ? ' on' : ''), role: 'img', 'aria-label': `${label}: ${p.steps[k] ? 'yes' : 'not yet'}` }, inner);
       return h('button', { class: 'step' + (p.steps[k] ? ' on' : ''), type: 'button', 'aria-pressed': String(p.steps[k]), onclick: async (e) => {
-        e.currentTarget.disabled = true;
-        try { await api(`/person/${id}/step`, { method: 'POST', body: { key: k, done: !p.steps[k] } }); renderProfile(id); } catch (err) { toast(err.message); e.currentTarget.disabled = false; }
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try { await api(`/person/${id}/step`, { method: 'POST', body: { key: k, done: !p.steps[k] } }); renderProfile(id); } catch (err) { toast(err.message); btn.disabled = false; }
       } }, inner);
     }));
 
@@ -537,16 +538,27 @@ async function renderSettings() {
       h('p', { class: 'small muted' }, isIOS ? 'In Safari, tap the Share button, then “Add to Home Screen”. It opens like an app.' : 'In Chrome, open the menu and choose “Install app” or “Add to Home screen”.')) : null,
     state.me.isAdmin ? h('section', { class: 'card', style: { marginTop: '18px' } },
       h('h2', { style: { fontSize: '20px' } }, 'Weekly reminder (pastor only)'),
-      h('p', { class: 'small muted' }, 'Preview who each leader will be told about on Monday. Nothing is sent.'),
-      h('button', { class: 'btn', onclick: async (e) => {
-        e.currentTarget.disabled = true;
-        try {
-          const r = await api('/admin/weekly', { method: 'POST', body: { send: false } });
-          const out = document.getElementById('weekly-out');
-          out.replaceChildren(...(r.error ? [h('p', {}, r.error)] : (r.sent || []).map((s) => h('div', { class: 'small' }, `${s.leader}: ${s.due} to reach${s.email ? ' · email ready' : ' · no email (check email setup)'}`))));
-        } catch (err) { toast(err.message); }
-        e.currentTarget.disabled = false;
-      } }, 'Preview Monday reminder'),
+      h('p', { class: 'small muted' }, 'Preview who each leader will be told about on Monday, or send the reminder to just yourself.'),
+      h('div', { class: 'row', style: { flexWrap: 'wrap' } },
+        h('button', { class: 'btn', onclick: async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            const r = await api('/admin/weekly', { method: 'POST', body: { send: false } });
+            const out = document.getElementById('weekly-out');
+            out.replaceChildren(...(r.error ? [h('p', {}, r.error)] : (r.sent || []).map((s) => h('div', { class: 'small' }, `${s.leader}: ${s.due} to reach${s.email ? ' · email ready' : ' · no email (check email setup)'}`))));
+          } catch (err) { toast(err.message); }
+          btn.disabled = false;
+        } }, 'Preview Monday reminder'),
+        h('button', { class: 'btn', onclick: async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            const r = await api('/admin/test-reminder', { method: 'POST', body: {} });
+            document.getElementById('weekly-out').replaceChildren(h('div', { class: 'small' }, `Email: ${r.email}`), h('div', { class: 'small' }, `Notifications sent to ${r.push} of your devices.`));
+          } catch (err) { toast(err.message); }
+          btn.disabled = false;
+        } }, 'Send me a test')),
       h('div', { id: 'weekly-out', style: { marginTop: '12px' } })) : null,
     h('section', { class: 'card', style: { marginTop: '18px' } },
       h('div', { class: 'small muted' }, 'Signed in as'), h('div', { style: { fontWeight: 600, margin: '2px 0 14px' } }, state.me.name),

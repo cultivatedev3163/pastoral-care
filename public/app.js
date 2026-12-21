@@ -32,6 +32,10 @@ const ICONS = {
   flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
   heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  week: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.3c1.8.6 3 2.2 3.5 4.7"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/>',
 };
 
@@ -185,10 +189,10 @@ document.addEventListener('visibilitychange', () => {
 // ---------- layout ----------
 
 function layout(active, content, { wide = false } = {}) {
-  const links = [['week', '#/', 'This week'], ['people', '#/people', 'People']];
-  if (state.me?.isAdmin) links.push(['overview', '#/overview', 'Overview']);
-  links.push(['settings', '#/settings', 'Settings']);
-  const navLinks = () => links.map(([key, href, label]) => h('a', { href, 'aria-current': key === active ? 'page' : null }, label));
+  const links = [['week', '#/', 'This week', 'week'], ['people', '#/people', 'People', 'people']];
+  if (state.me?.isAdmin) links.push(['overview', '#/overview', 'Overview', 'chart']);
+  links.push(['settings', '#/settings', 'Settings', 'gear']);
+  const navLinks = (withIcons) => links.map(([key, href, label, ic]) => h('a', { href, 'aria-current': key === active ? 'page' : null }, withIcons ? icon(ic, { size: 22, stroke: key === active ? 2 : 1.6 }) : null, label));
   const main = h('main', { class: wide ? 'wide' : '', id: 'main' }, content);
   app.replaceChildren(h('div', { class: 'shell' },
     h('aside', { class: 'side' },
@@ -196,7 +200,7 @@ function layout(active, content, { wide = false } = {}) {
       h('nav', { 'aria-label': 'Main' }, navLinks()),
       h('div', { class: 'who' }, h('div', { class: 'muted' }, 'Signed in as'), h('div', { style: { fontWeight: 600, marginTop: '2px' } }, state.me?.name || ''))),
     main,
-    h('nav', { class: 'tabbar', 'aria-label': 'Main' }, navLinks())));
+    h('nav', { class: 'tabbar', 'aria-label': 'Main' }, navLinks(true))));
   window.scrollTo(0, 0);
   return main;
 }

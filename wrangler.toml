@@ -26,7 +26,7 @@ id = "9ecdffaac6304c1f9246e9d5d35cf2bd"
 # Tasks, events and meeting minutes. Created and migrated by the deploy workflow.
 [[d1_databases]]
 binding = "DB"
-database_name = "church-hub"
+database_name = "church-hub-au"
 database_id = "REPLACE_WITH_D1_ID"
 migrations_dir = "migrations"
 # <<< D1

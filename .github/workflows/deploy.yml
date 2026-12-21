@@ -61,10 +61,10 @@ jobs:
           set +e
           id=$(npx wrangler d1 list --json 2>/dev/null | node -e '
             let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
-              try{const db=JSON.parse(s.slice(s.indexOf("["))).find(d=>d.name==="church-hub");process.stdout.write(db?db.uuid:"")}catch{}
+              try{const db=JSON.parse(s.slice(s.indexOf("["))).find(d=>d.name==="church-hub-au");process.stdout.write(db?db.uuid:"")}catch{}
             })')
           if [ -z "$id" ]; then
-            npx wrangler d1 create church-hub > /tmp/d1.txt 2>&1
+            npx wrangler d1 create church-hub-au --location oc > /tmp/d1.txt 2>&1
             cat /tmp/d1.txt
             id=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' /tmp/d1.txt | head -1)
           fi

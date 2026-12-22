@@ -49,6 +49,7 @@ const ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 };
 
@@ -203,18 +204,21 @@ document.addEventListener('visibilitychange', () => {
 
 const CARE_PAGES = ['home', 'week', 'people', 'overview'];
 function layout(active, content, { wide = false } = {}) {
-  const section = CARE_PAGES.includes(active) ? 'care' : active;
-  const links = [['care', '#/', 'Care', 'care'], ['tasks', '#/tasks', 'Tasks', 'tasks'], ['events', '#/events', 'Events', 'events'], ['minutes', '#/minutes', 'Minutes', 'minutes'], ['settings', '#/settings', 'Settings', 'gear']];
+  const section = active === 'home' ? 'home' : CARE_PAGES.includes(active) ? 'care' : active;
+  app.dataset.section = section;
+  const links = [['home', '#/', 'Home', 'home'], ['care', '#/care', 'Care', 'care'], ['tasks', '#/tasks', 'Tasks', 'tasks'], ['events', '#/events', 'Events', 'events'], ['minutes', '#/minutes', 'Minutes', 'minutes'], ['settings', '#/settings', 'Settings', 'gear']];
   const navLinks = (withIcons) => links.map(([key, href, label, ic]) => h('a', { href, 'aria-current': key === section ? 'page' : null }, icon(ic, { size: withIcons ? 22 : 19, stroke: key === section ? 2 : 1.6 }), label));
+  const area = { care: ['care', 'Care'], tasks: ['tasks', 'Tasks'], events: ['events', 'Events'], minutes: ['minutes', 'Minutes'] }[section];
   if (['week', 'people', 'overview'].includes(active)) {
     const sub = [['week', '#/care', 'This week'], ['people', '#/people', 'People']];
     if (state.me?.isAdmin) sub.push(['overview', '#/overview', 'Overview']);
     content = [h('nav', { class: 'seg', 'aria-label': 'Care' }, sub.map(([k, href, label]) => h('a', { href, 'aria-current': k === active ? 'page' : null }, label))), content];
   }
+  if (area) content = [h('div', { class: 'area-tag', 'aria-hidden': 'true' }, icon(area[0], { size: 15, stroke: 2.2 }), area[1]), content];
   const main = h('main', { class: wide ? 'wide' : '', id: 'main' }, content);
   app.replaceChildren(h('div', { class: 'shell' },
     h('aside', { class: 'side' },
-      h('div', { class: 'brand' }, h('img', { src: '/cultivate-mark.png', alt: '' }), h('div', {}, h('div', { class: 'eyebrow' }, 'Cultivate Church'), h('strong', {}, 'Church ', h('em', {}, 'Hub')))),
+      h('a', { class: 'brand', href: '#/', 'aria-label': 'Cultivate Church Hub home' }, h('img', { src: '/cultivate-mark.png', alt: '' }), h('div', {}, h('div', { class: 'eyebrow' }, 'Cultivate Church'), h('strong', {}, 'Church ', h('em', {}, 'Hub')))),
       h('nav', { 'aria-label': 'Main' }, navLinks()),
       h('div', { class: 'who' }, h('div', { class: 'muted' }, 'Signed in as'), h('div', { style: { fontWeight: 600, marginTop: '2px' } }, state.me?.name || ''))),
     main,
@@ -1058,7 +1062,6 @@ async function renderEvents() {
   try {
     const { upcoming, past } = await api('/events');
     layout('events', [
-      h('div', { class: 'eyebrow' }, 'Cultivate Church'),
       h('div', { class: 'page-head' }, h('h1', {}, 'Events'), state.me.isAdmin ? h('a', { class: 'btn primary', href: '#/events/new' }, icon('plus', { size: 18, stroke: 2.2 }), 'New event') : null),
       upcoming.length ? h('ul', { class: 'list' }, upcoming.map(eventCard)) : h('div', { class: 'empty' }, state.me.isAdmin ? 'No events coming up. Add one to keep its files, notes and tasks together.' : 'No events coming up.'),
       past.length ? h('details', { class: 'past' }, h('summary', {}, `Past events · ${past.length}`), h('ul', { class: 'list' }, past.map(eventCard))) : null,

@@ -333,3 +333,11 @@ details.past summary { cursor: pointer; font-weight: 600; color: var(--muted); p
 .action-item { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
 .action-item:first-child { border-top: 0; }
 .make-task { width: 100%; }
+
+/* Each area wears its own colour so people know where they are. */
+#app[data-section="tasks"] { --accent: #6a4fc2; --accent-hover: #57409f; --accent-soft: #e9e3f9; --area-ink: #45309a; --care-bg: #e9e3f9; --care-ink: #45309a; }
+#app[data-section="events"] { --accent: #8f5b00; --accent-hover: #774b00; --accent-soft: #fbefcf; --area-ink: #6b4400; --care-bg: #fbefcf; --care-ink: #6b4400; }
+#app[data-section="tasks"] .eyebrow, #app[data-section="events"] .eyebrow { color: var(--area-ink); }
+.area-tag { display: flex; width: max-content; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 10px; }
+.side .brand { text-decoration: none; color: var(--ink); }
+.tabbar a { font-size: 10.5px; }
